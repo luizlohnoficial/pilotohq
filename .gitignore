@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.agente/
+test-results/
+scratch/
+agente.yaml
+*.log

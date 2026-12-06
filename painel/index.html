@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PilotHQ: centro de comando de testes</title>
+<style>
+:root{
+  /* PilotHQ: tokens do design system (tema claro) */
+  color-scheme:light;
+  --plane:#F2F4FA; --surface:#FFFFFF; --ink:#0D1530; --ink-2:#4A5270; --rule:#D7DCEA; --rule-2:#E6E9F2; --rule-strong:#8A93B0;
+  --accent:#2B35F0; --accent-ink:#FFFFFF; --accent-soft:#E8E9FF; --link:#2B35F0;
+  --sinal:#FFC629; --on-sinal:#0D1530; --sinal-soft:#FFF4D1;
+  --ai:#B8338A; --ai-soft:#F8E6F1; --device:#0096B4;
+  --l1:#2B35F0; --l2:#0096B4; --l3:#F06A00; --l4:#0E9F6E; --l5:#B8338A; --l6:#4A5270;
+  --good:#067A50; --warn:#8A5A00; --crit:#C42828; --info:#2B35F0;
+  --good-soft:#E3F6EC; --warn-soft:#FFF4D1; --crit-soft:#FDE8E8; --info-soft:#E8E9FF; --neutral-soft:#EEF1F7;
+  --grid:#E6E9F2; --axis:#B9C0D3; --focus:#2B35F0;
+  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --plane:#0A1024; --surface:#121A33; --ink:#EEF1FA; --ink-2:#A9B1CA; --rule:#2A3352; --rule-2:#1E2643; --rule-strong:#666F98;
+    --accent:#8F98FF; --accent-ink:#0D1530; --accent-soft:#1C2260; --link:#9BA2FF;
+    --sinal:#FFC629; --on-sinal:#0D1530; --sinal-soft:#33290A;
+    --ai:#E77BC1; --ai-soft:#3A1530; --device:#3FC7E0;
+    --l1:#6E78FF; --l2:#3FC7E0; --l3:#FF9A4D; --l4:#3DD68C; --l5:#E77BC1; --l6:#A9B1CA;
+    --good:#3DD68C; --warn:#FFC629; --crit:#FF8A8A; --info:#8F98FF;
+    --good-soft:#0F2E25; --warn-soft:#33290A; --crit-soft:#3A1620; --info-soft:#1C2260; --neutral-soft:#19223F;
+    --grid:#222B4A; --axis:#3A4468; --focus:#FFC629;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--plane); color:var(--ink); font:400 15px/1.5 var(--font); -webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--focus); outline-offset:2px; border-radius:6px}
+a{color:var(--link)}
+.app{display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh}
+.app>div{min-width:0}
+aside{background:var(--surface); border-right:1px solid var(--rule); padding:18px 12px; position:sticky; top:0; height:100vh; overflow-y:auto}
+.brand{display:flex; align-items:center; gap:10px; padding:4px 10px 18px; line-height:1.15}
+.brand .nome{font-family:var(--font-display); font-weight:800; font-size:21px; letter-spacing:-.02em}
+.brand .nome b{color:var(--link); font-weight:800}
+.brand small{display:block; font-weight:400; color:var(--ink-2); font-size:12.5px}
+nav.side{display:grid; gap:2px}
+nav.side a{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; color:var(--ink-2); text-decoration:none; font-weight:600; font-size:14.5px}
+nav.side a:hover{background:var(--neutral-soft); color:var(--ink)}
+nav.side a.on{background:var(--accent-soft); color:var(--ink)}
+nav.side a .badge{margin-left:auto}
+.badge{font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--neutral-soft); color:var(--ink)}
+.badge.crit{background:var(--crit-soft)}
+.badge.live{background:var(--accent-soft)}
+.env{margin:18px 10px 0; padding:12px; border-radius:12px; background:var(--neutral-soft); font-size:13px; color:var(--ink-2)}
+.env b{color:var(--ink)}
+main{padding:22px 30px 60px; min-width:0}
+.topline{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+.topline h1{font-family:var(--font-display); font-size:2rem; font-weight:800; letter-spacing:-.02em; margin:0; line-height:1.1}
+.topline .right{margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.sub{color:var(--ink-2); margin:0 0 20px; max-width:80ch}
+.demo{font-size:12.5px; padding:3px 10px; border-radius:999px; background:var(--warn-soft); color:var(--ink); font-weight:600}
+.btn{font-weight:600; font-size:14.5px; padding:8px 14px; border-radius:10px; border:1px solid var(--rule-strong); background:var(--surface); cursor:pointer; line-height:1.2}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 10px; font-size:13px}
+.btn.danger{color:var(--crit)}
+.btn[disabled]{opacity:.45; cursor:not-allowed}
+.card{background:var(--surface); border:1px solid var(--rule); border-radius:16px; padding:18px}
+.card h2{font-size:1.05rem; font-weight:700; margin:0 0 12px; display:flex; align-items:center; gap:8px}
+.card h2 .more{margin-left:auto; font-size:13.5px; font-weight:600}
+.grid{display:grid; gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.kpi .l{font-size:13px; color:var(--ink-2)}
+.kpi .v{font-family:var(--font-display); font-size:2.1rem; font-weight:800; letter-spacing:-.02em; line-height:1.1; margin-top:4px; font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px; color:var(--ink-2); margin-top:4px}
+.meter{height:8px; border-radius:99px; background:var(--neutral-soft); overflow:hidden; margin-top:10px}
+.meter i{display:block; height:100%; background:var(--accent); border-radius:99px}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--rule-2); vertical-align:middle}
+th{font-size:12.5px; color:var(--ink-2); font-weight:700}
+td.n,th.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover td{background:var(--neutral-soft)}
+.tw{overflow-x:auto}
+.st{display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:13px; white-space:nowrap}
+.st i{width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--ink-2)}
+.st.ok i{background:var(--good)} .st.fail i{background:var(--crit)} .st.run i{background:var(--info); animation:blink 1.2s infinite}
+.st.wait i{background:var(--axis)} .st.stop i{background:var(--warn)}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+.pill{font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--rule); white-space:nowrap}
+.sev-alta{background:var(--crit-soft); border-color:transparent}
+.sev-media{background:var(--warn-soft); border-color:transparent}
+.sev-baixa{background:var(--neutral-soft); border-color:transparent}
+.filters{display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:14px}
+.filters label,.form label.f{display:grid; gap:4px; font-size:13px; color:var(--ink-2)}
+select,input[type=text],input[type=number],input[type=search],textarea{padding:8px 10px; border:1px solid var(--rule-strong); border-radius:10px; background:var(--surface); min-width:140px}
+textarea{width:100%; min-height:84px; resize:vertical}
+.view{display:none}
+.view.on{display:block}
+.live-item{display:grid; grid-template-columns:1fr auto; gap:4px 12px; padding:12px 0; border-bottom:1px solid var(--rule-2)}
+.live-item:last-child{border-bottom:none}
+.live-item .t{font-weight:700}
+.live-item .m{font-size:13px; color:var(--ink-2)}
+.progress{grid-column:1/-1; height:6px; background:var(--neutral-soft); border-radius:99px; overflow:hidden}
+.progress i{display:block; height:100%; background:var(--info); transition:width .5s}
+.empty{color:var(--ink-2); font-size:14px; padding:10px 0}
+/* mapa */
+.map-wrap{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; align-items:start}
+#flow{width:100%; height:auto; display:block}
+#flow .seg{stroke-width:8; stroke-linecap:round}
+#flow .stn{cursor:pointer; outline:none}
+#flow .stn circle.r{fill:var(--surface); stroke-width:4}
+#flow .stn text{font:600 13px var(--font); fill:var(--ink)}
+#flow .seg{stroke-linejoin:round}
+#flow .stn:hover circle.r,#flow .stn.on circle.r{stroke-width:6}
+#flow .stn:focus-visible circle.r{stroke:var(--focus)}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--ink-2); margin-top:8px}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.dot{width:12px; height:12px; border-radius:50%; border:3px solid; background:var(--surface); display:inline-block}
+.kv{display:grid; grid-template-columns:110px 1fr; gap:6px 10px; font-size:14px; margin:10px 0}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0}
+.els{font-size:13px}
+.els td{padding:6px 6px} .els td.hint{white-space:nowrap}
+code{font-family:var(--font-mono); font-size:.86em; background:var(--neutral-soft); padding:1px 5px; border-radius:5px}
+/* solicitar */
+.form{display:grid; gap:14px}
+.types{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
+.types label{border:1px solid var(--rule); border-radius:12px; padding:12px; cursor:pointer; display:grid; gap:2px; background:var(--surface)}
+.types label b{font-size:14.5px}
+.types label span{font-size:12.5px; color:var(--ink-2)}
+.types input{position:absolute; opacity:0; pointer-events:none}
+.types label:has(input:checked){border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:var(--accent-soft)}
+.types label:has(input:focus-visible){outline:2px solid var(--focus); outline-offset:2px}
+.row{display:flex; gap:12px; flex-wrap:wrap}
+.row>*{flex:1 1 180px}
+.hint{font-size:13px; color:var(--ink-2)}
+.estimate{background:var(--neutral-soft); border-radius:12px; padding:12px 14px; font-size:14px}
+/* drawer */
+.drawer{position:fixed; inset:0 0 0 auto; width:min(560px,100%); background:var(--surface); border-left:1px solid var(--rule); box-shadow:-12px 0 30px rgba(0,0,0,.14); transform:translateX(100%); transition:transform .25s; z-index:40; display:flex; flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--rule)}
+.drawer header h3{margin:0; font-size:1.1rem}
+.drawer header .btn{margin-left:auto}
+.drawer .body{padding:16px 18px; overflow-y:auto}
+.scrim{position:fixed; inset:0; background:rgba(0,0,0,.25); z-index:39; display:none}
+.scrim.open{display:block}
+.steps{list-style:none; margin:10px 0 0; padding:0; border-left:2px solid var(--rule); }
+.steps li{position:relative; padding:0 0 12px 18px; font-size:14px}
+.steps li::before{content:""; position:absolute; left:-7px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:3px solid var(--good)}
+.steps li.ia::before{border-color:var(--ai)}
+.steps li.fail::before{border-color:var(--crit)}
+.steps li small{display:block; color:var(--ink-2); font-size:12.5px}
+.toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--surface); padding:10px 16px; border-radius:10px; font-size:14px; z-index:60; display:none; max-width:90vw}
+/* custos */
+.chart{position:relative}
+.chart svg{width:100%; height:auto; display:block}
+.c-axis{font-size:11px; fill:var(--ink-2)}
+.tip{position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:8px 10px; font-size:13px; box-shadow:0 6px 18px rgba(0,0,0,.12); z-index:5; min-width:150px}
+.keys{display:flex; gap:16px; font-size:13px; color:var(--ink-2); margin-bottom:6px; flex-wrap:wrap}
+.keys span{display:inline-flex; gap:6px; align-items:center}
+.sw{width:12px; height:10px; border-radius:2px; display:inline-block}
+/* config */
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 10px; border-radius:999px; background:var(--neutral-soft); font-size:13.5px}
+.chip button{border:none; background:none; cursor:pointer; color:var(--ink-2); font-size:15px; line-height:1; padding:0 4px}
+.switch{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--rule-2)}
+.switch:last-child{border-bottom:none}
+.switch input{width:18px; height:18px; accent-color:var(--accent)}
+.switch .why{font-size:12.5px; color:var(--ink-2); display:block}
+.report{margin-top:12px}
+.report .ok{color:var(--good); font-weight:700}
+.report .bad{color:var(--crit); font-weight:700}
+.drop{border:2px dashed var(--rule); border-radius:12px; padding:22px; text-align:center; color:var(--ink-2)}
+.drop.over{border-color:var(--accent); background:var(--accent-soft)}
+.mobile-nav{display:none}
+@media (max-width: 1100px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .map-wrap,.g21{grid-template-columns:1fr}
+  .types{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 760px){
+  .app{grid-template-columns:1fr}
+  aside{display:none}
+  .mobile-nav{display:block; position:sticky; top:0; z-index:30; background:var(--surface); border-bottom:1px solid var(--rule); overflow-x:auto; white-space:nowrap; padding:8px 10px}
+  .mobile-nav a{display:inline-block; padding:6px 10px; border-radius:999px; color:var(--ink-2); text-decoration:none; font-weight:600; font-size:14px}
+  .mobile-nav a.on{background:var(--accent-soft); color:var(--ink)}
+  main{padding:16px 14px 50px}
+  .g3,.g2,.g21{grid-template-columns:1fr}
+  .g4{grid-template-columns:1fr 1fr; gap:10px}
+  .card{padding:14px}
+  .types{grid-template-columns:1fr 1fr}
+  .kpi .v{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 54 V12 H34 Q48 12 48 23.5 Q48 35 34 35 H18" stroke="var(--link)" stroke-width="7"/><circle cx="18" cy="54" r="6" fill="var(--surface)" stroke="var(--link)" stroke-width="4.5"/><circle cx="18" cy="35" r="6" fill="var(--surface)" stroke="var(--link)" stroke-width="4.5"/><circle cx="48" cy="23.5" r="7.5" fill="var(--sinal)" stroke="var(--link)" stroke-width="4.5"/></g></svg>
+      <div><span class="nome">Pilot<b>HQ</b></span><small>Comando de testes</small></div>
+    </div>
+    <nav class="side" id="side"></nav>
+    <div class="env"><b>Ambiente:</b> homologação<br>Build Android <b>4.12.0 (812)</b><br>Build iOS <b>4.12.0 (790)</b></div>
+  </aside>
+  <div>
+    <nav class="mobile-nav" id="mnav" aria-label="Seções do painel"></nav>
+    <main id="main">
+
+      <section class="view" id="v-geral">
+        <div class="topline"><h1>Visão geral</h1><span class="demo">Protótipo com dados de exemplo</span><div class="right"><button class="btn primary" data-go="solicitar">Solicitar ao agente</button></div></div>
+        <p class="sub">Como o agente está hoje: o que roda agora, o que quebrou e quanto custou.</p>
+        <div class="grid g4" id="kpis"></div>
+        <div class="grid g21" style="margin-top:16px">
+          <div class="card"><h2>Rodando agora <span class="badge live" id="live-count">0</span><a class="more" href="#solicitar">Nova solicitação</a></h2><div id="live"></div></div>
+          <div class="card"><h2>Saúde do mapa<a class="more" href="#mapa">Abrir mapa</a></h2><div id="maphealth"></div></div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h2>Falhas abertas<a class="more" href="#falhas">Ver todas</a></h2><div class="tw"><table><tbody id="ov-falhas"></tbody></table></div></div>
+          <div class="card"><h2>Últimas execuções<a class="more" href="#execucoes">Ver todas</a></h2><div class="tw"><table><tbody id="ov-runs"></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-mapa">
+        <div class="topline"><h1>Mapa de fluxos</h1><span class="demo">Telas ilustrativas</span>
+          <div class="right">
+            <select id="map-plat" aria-label="Plataforma"><option value="android">Android</option><option value="ios">iOS</option></select>
+            <button class="btn" id="map-recheck">Conferir mapa no device</button>
+          </div>
+        </div>
+        <p class="sub">Cada estação é uma tela e cada linha, um caminho que o agente conhece. Toque numa tela para ver elementos, origem e execuções.</p>
+        <div class="map-wrap">
+          <div class="card">
+            <svg id="flow" viewBox="20 72 610 350" role="img" aria-label="Mapa de fluxos do app"></svg>
+            <div class="legend" id="map-legend"></div>
+          </div>
+          <div class="card" id="screen-detail"></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-solicitar">
+        <div class="topline"><h1>Solicitar ao agente</h1></div>
+        <p class="sub">Peça um mapeamento, uma exploração, um teste descrito em português ou a exportação de scripts. O pedido entra na fila e aparece em Rodando agora.</p>
+        <div class="grid g21">
+          <form class="card form" id="req-form">
+            <div class="types" role="radiogroup" aria-label="Tipo de pedido">
+              <label><input type="radio" name="tipo" value="executar" checked><b>Executar teste</b><span>Objetivo em PT-BR</span></label>
+              <label><input type="radio" name="tipo" value="explorar"><b>Explorar</b><span>Caçar falhas por um tempo</span></label>
+              <label><input type="radio" name="tipo" value="mapear"><b>Mapear</b><span>Atualizar o mapa de telas</span></label>
+              <label><input type="radio" name="tipo" value="exportar"><b>Exportar scripts</b><span>Specs WebdriverIO</span></label>
+            </div>
+            <label class="f" id="f-obj">Objetivo do teste, em português
+              <textarea id="obj" placeholder="Ex.: entrar com o usuário de teste, abrir o extrato e conferir que o mês atual aparece"></textarea>
+              <span class="hint">Dá para pedir conferência visual: "… e verificar visualmente que o gráfico aparece" (usa captura tarjada, se liberada em Configurações).</span>
+            </label>
+            <div class="row">
+              <label class="f">Plataforma<select id="plat"><option value="android">Android</option><option value="ios">iOS</option><option value="web">Web</option></select></label>
+              <label class="f">Onde rodar<select id="alvo"><option value="bs">BrowserStack</option><option value="local">Local</option></select></label>
+              <label class="f">Aparelho ou navegador<select id="device"></select></label>
+            </div>
+            <div class="row">
+              <label class="f" id="f-dur">Duração da exploração (min)<input type="number" id="dur" min="5" max="240" value="30"></label>
+              <label class="f">Teto de custo de IA (US$)<input type="number" id="teto" min="0" step="0.05" value="0.50"></label>
+              <label class="f">Prioridade<select id="prio"><option>Normal</option><option>Alta</option></select></label>
+            </div>
+            <div class="estimate" id="estimate"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap"><button class="btn primary" type="submit">Enviar para a fila</button><span class="hint" id="req-msg"></span></div>
+          </form>
+          <div class="card"><h2>Regras que valem para todo pedido</h2>
+            <ul style="margin:0; padding-left:18px; font-size:14px; display:grid; gap:8px">
+              <li>Só homologação; o agente confere build e ambiente antes de começar.</li>
+              <li>Pix, transferência e pagamento param na confirmação, salvo fluxos liberados em Configurações.</li>
+              <li>Ao bater o teto de custo, a IA da nuvem para e o pedido segue sem ela.</li>
+              <li>Dados pessoais são mascarados antes de qualquer chamada de IA.</li>
+              <li>Todo pedido fica registrado com autor e horário.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="v-execucoes">
+        <div class="topline"><h1>Execuções</h1></div>
+        <p class="sub">Tudo o que o agente rodou. Toque numa linha para ver os passos.</p>
+        <div class="filters">
+          <label>Status<select id="fx-status"><option value="">Todos</option><option>Passou</option><option>Falhou</option><option>Interrompido</option><option>Rodando</option><option>Na fila</option></select></label>
+          <label>Tipo<select id="fx-tipo"><option value="">Todos</option><option>Executar teste</option><option>Explorar</option><option>Mapear</option><option>Exportar scripts</option><option>Jornada</option></select></label>
+          <label>Plataforma<select id="fx-plat"><option value="">Todas</option><option value="android">Android</option><option value="ios">iOS</option><option value="web">Web</option></select></label>
+          <label>Buscar<input type="search" id="fx-q" placeholder="ex.: extrato"></label>
+        </div>
+        <div class="card tw" style="padding:6px 8px"><table>
+          <thead><tr><th>ID</th><th>Pedido</th><th>Plataforma</th><th>Onde</th><th>Status</th><th class="n">Duração</th><th class="n">Chamadas IA</th><th class="n">Custo IA</th><th>Início</th></tr></thead>
+          <tbody id="runs"></tbody></table></div>
+      </section>
+
+      <section class="view" id="v-falhas">
+        <div class="topline"><h1>Falhas</h1></div>
+        <p class="sub">Achados da exploração e dos testes, já deduplicados. Revise antes de abrir bug.</p>
+        <div class="filters">
+          <label>Situação<select id="ff-sit"><option value="">Todas</option><option>Nova</option><option>Bug aberto</option><option>Descartada</option></select></label>
+          <label>Severidade<select id="ff-sev"><option value="">Todas</option><option>Alta</option><option>Média</option><option>Baixa</option></select></label>
+        </div>
+        <div class="card tw" style="padding:6px 8px"><table>
+          <thead><tr><th>ID</th><th>Falha</th><th>Tela</th><th>Severidade</th><th class="n">Ocorrências</th><th>Situação</th><th>Ações</th></tr></thead>
+          <tbody id="fails"></tbody></table></div>
+      </section>
+
+      <section class="view" id="v-conhecimento">
+        <div class="topline"><h1>Conhecimento</h1></div>
+        <p class="sub">O que o agente sabe do app além do que vê: o CSV de telas do time e o código do app Flutter.</p>
+        <div class="grid g21">
+          <div class="card">
+            <h2>Importar CSV</h2>
+            <div class="drop" id="drop">Arraste o CSV para cá ou <label style="color:var(--accent); font-weight:700; cursor:pointer">escolha um arquivo<input type="file" id="csvfile" accept=".csv,text/csv" hidden></label>
+              <div class="hint" style="margin-top:6px">Vírgula ou ponto e vírgula, UTF-8. O arquivo não sai do seu computador.</div>
+              <div style="margin-top:10px"><button class="btn small" type="button" id="sample">Usar CSV de exemplo</button></div>
+            </div>
+            <div class="report" id="report"></div>
+          </div>
+          <div class="card"><h2>Conferência com o app</h2><div id="recon"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px"><button class="btn small" id="exp-csv">Exportar mapa em CSV</button></div>
+          </div>
+        </div>
+        <div class="card" id="codigo-app" style="margin-top:16px"></div>
+      </section>
+
+      <section class="view" id="v-custos">
+        <div class="topline"><h1>Custos</h1></div>
+        <p class="sub">Quanto o agente gasta com IA e com tempo de device: por dia, por mês e por jornada do app.</p>
+        <div class="filters">
+          <label>Período<select id="c-per"><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
+          <label>Plataforma<select id="c-plat"><option value="">Todas</option><option value="android">Android</option><option value="ios">iOS</option><option value="web">Web</option></select></label>
+          <label>Jornada<select id="c-jor"><option value="">Todas</option></select></label>
+          <button class="btn small" type="button" id="c-csv" style="align-self:end">Baixar custos em CSV</button>
+        </div>
+        <div class="grid g4" id="cost-kpis"></div>
+        <div class="card chart" style="margin-top:16px" id="cost-chart">
+          <h2 id="c-title">Gasto por dia (US$)</h2>
+          <div class="keys"><span><i class="sw" style="background:var(--device)"></i>Device</span><span><i class="sw" style="background:var(--ai)"></i>IA</span></div>
+          <svg id="costsvg" role="img"></svg>
+          <div class="tip" hidden></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h2>Custo por jornada mapeada</h2>
+          <p class="hint" style="margin-top:-6px">Cada execução é atribuída às jornadas cujas telas percorreu. Toque numa jornada para ver os testes e telas que mais custam.</p>
+          <div class="tw"><table><thead><tr><th>Jornada</th><th class="n">Telas</th><th class="n">Execuções</th><th class="n">Device</th><th class="n">IA</th><th class="n">Total</th><th class="n">Por execução</th><th class="n">Sem IA</th><th class="n">Vs. período anterior</th></tr></thead><tbody id="by-jor"></tbody></table></div>
+        </div>
+        <div class="card chart" style="margin-top:16px" id="month-chart">
+          <h2>Histórico mensal (US$)</h2>
+          <div class="keys"><span><i class="sw" style="background:var(--device)"></i>Device</span><span><i class="sw" style="background:var(--ai)"></i>IA</span></div>
+          <svg id="monthsvg" role="img"></svg>
+          <div class="tip" hidden></div>
+          <div class="tw" style="margin-top:12px"><table><thead><tr><th>Mês</th><th class="n">Execuções</th><th class="n">Device</th><th class="n">IA</th><th class="n">Total</th><th class="n">Por execução</th><th class="n">Sem IA</th></tr></thead><tbody id="by-month"></tbody></table></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h2>IA por tarefa no período</h2><div class="tw"><table><thead><tr><th>Tarefa</th><th>Modelo</th><th class="n">Chamadas</th><th class="n">Custo</th></tr></thead><tbody id="by-task"></tbody></table></div></div>
+      </section>
+
+      <section class="view" id="v-config">
+        <div class="topline"><h1>Configurações</h1><div class="right"><button class="btn primary" id="save-cfg">Salvar</button></div></div>
+        <p class="sub">Regras e limites que valem para todos os pedidos. Mudanças ficam registradas.</p>
+        <div class="grid g2">
+          <div class="card"><h2>Modelos por tarefa</h2><div id="models"></div></div>
+          <div class="card"><h2>Limites</h2>
+            <div class="row">
+              <label class="f" style="display:grid; gap:4px; font-size:13px; color:var(--ink-2)">Teto de IA por mês (US$)<input type="number" id="cfg-teto" value="50" min="0"></label>
+              <label class="f" style="display:grid; gap:4px; font-size:13px; color:var(--ink-2)">Teto por execução (US$)<input type="number" id="cfg-teto-ex" value="0.50" step="0.05" min="0"></label>
+            </div>
+            <div style="margin-top:14px" id="switches"></div>
+          </div>
+          <div class="card"><h2>Ações bloqueadas</h2><p class="hint" style="margin-top:-6px">O crawler nunca toca em elementos com estes textos ou identifiers.</p><div class="chips" id="blocked"></div>
+            <form id="add-block" style="display:flex; gap:8px; margin-top:10px"><input type="text" id="new-block" placeholder="Ex.: Excluir conta" style="flex:1"><button class="btn small">Adicionar</button></form></div>
+          <div class="card"><h2>Fluxos liberados para concluir</h2><p class="hint" style="margin-top:-6px">Só estes fluxos concluem operação, sempre com o valor mínimo.</p><div class="chips" id="allowed"></div>
+            <form id="add-allow" style="display:flex; gap:8px; margin-top:10px"><input type="text" id="new-allow" placeholder="Ex.: Pix para conta de teste" style="flex:1"><button class="btn small">Adicionar</button></form></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><header><h3 id="dr-title"></h3><button class="btn small" id="dr-close">Fechar</button></header><div class="body" id="dr-body"></div></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()){ if (kid == null || kid === false) continue; el.append(kid instanceof Node ? kid : document.createTextNode(String(kid))); }
+  return el;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, ...kids){
+  const el = document.createElementNS(NS, tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)){ if (v == null) continue; if (k === 'text') el.textContent = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); }
+  for (const kid of kids.flat()) if (kid != null) el.append(kid);
+  return el;
+}
+const nf = (v, a, b) => v.toLocaleString('pt-BR', {minimumFractionDigits:a, maximumFractionDigits:b});
+const usd = v => 'US$ ' + nf(v, v < 0.01 && v > 0 ? 4 : v < 1 ? 3 : 2, v < 0.01 && v > 0 ? 4 : v < 1 ? 3 : 2);
+const dur = sec => sec < 60 ? Math.round(sec) + ' s' : sec < 3600 ? Math.round(sec/60) + ' min' : nf(sec/3600,1,1) + ' h';
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd()*a.length)];
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2800); }
+const NOW = new Date('2026-12-05T18:00:00');
+const hhmm = d => d.toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+
+/* ---------- dados de exemplo ---------- */
+const DEVICES = {
+  android:{bs:['Galaxy S23, Android 14','Pixel 8, Android 15','Galaxy A54, Android 14'], local:['Moto G84 via USB','Emulador Pixel 7']},
+  ios:{bs:['iPhone 15, iOS 18','iPhone 13, iOS 17'], local:['iPhone 13 no Mac','Simulador iPhone 16']},
+  web:{bs:['Chrome, Windows 11','Edge, Windows 11','Safari, macOS'], local:['Chrome local']}
+};
+const SCREENS = [
+  {id:'abertura', n:'Abertura', x:60, y:360, lx:60, ly:392, a:'middle'},
+  {id:'login', n:'Login', x:140, y:360, lx:140, ly:392, a:'middle'},
+  {id:'codigo', n:'Código OTP', x:220, y:360, lx:220, ly:392, a:'middle'},
+  {id:'inicio', n:'Início', x:300, y:280, lx:284, ly:268, a:'end', big:true},
+  {id:'extrato', n:'Extrato', x:380, y:280, lx:380, ly:260, a:'middle'},
+  {id:'comprovante', n:'Comprovante', x:460, y:280, lx:460, ly:260, a:'middle'},
+  {id:'pix', n:'Pix', x:300, y:200, lx:284, ly:205, a:'end'},
+  {id:'valor', n:'Valor', x:380, y:120, lx:380, ly:100, a:'middle'},
+  {id:'confirmar', n:'Confirmação', x:460, y:120, lx:464, ly:100, a:'middle'},
+  {id:'cartoes', n:'Cartões', x:380, y:360, lx:380, ly:392, a:'middle'},
+  {id:'fatura', n:'Fatura', x:460, y:360, lx:460, ly:392, a:'middle'},
+  {id:'perfil', n:'Perfil', x:540, y:360, lx:540, ly:392, a:'middle'}
+];
+const LINES = [
+  {c:'var(--l1)', n:'Acesso e conta', ids:['abertura','login','codigo','inicio','extrato','comprovante']},
+  {c:'var(--l2)', n:'Pix e pagamentos', ids:['inicio','pix','valor','confirmar']},
+  {c:'var(--l3)', n:'Cartões e perfil', ids:['inicio','cartoes','fatura','perfil']}
+];
+const ST = {
+  conf:{n:'Confirmada', c:'var(--good)'}, div:{n:'Divergente', c:'var(--warn)'}, nova:{n:'Nova', c:'var(--info)'},
+  nao:{n:'Não encontrada', c:'var(--crit)'}, bloq:{n:'Bloqueada para o crawler', c:'var(--ink)'},
+  cod:{n:'Só no código', c:'var(--ink-2)'}
+};
+const SCREEN_STATUS = {
+  android:{abertura:'conf', login:'conf', codigo:'conf', inicio:'conf', extrato:'conf', comprovante:'div', pix:'conf', valor:'conf', confirmar:'bloq', cartoes:'conf', fatura:'nova', perfil:'conf'},
+  ios:{abertura:'conf', login:'conf', codigo:'div', inicio:'conf', extrato:'conf', comprovante:'conf', pix:'conf', valor:'div', confirmar:'bloq', cartoes:'nova', fatura:'nao', perfil:'conf'}
+};
+const ELEMS = {
+  login:[['campo_usuario','Campo usuário','accessibility_id','login_usuario','CSV'],['campo_senha','Campo senha','accessibility_id','login_senha','CSV'],['btn_entrar','Botão Entrar','accessibility_id','login_entrar','CSV'],['link_esqueci','Esqueci a senha','text','Esqueci a senha','observado']],
+  codigo:[['campo_codigo','Campo código','accessibility_id','otp_codigo','CSV'],['btn_validar','Botão Validar','accessibility_id','otp_validar','CSV']],
+  inicio:[['atalho_pix','Atalho Pix','accessibility_id','home_pix','CSV'],['atalho_extrato','Atalho Extrato','accessibility_id','home_extrato','CSV'],['txt_saldo','Saldo (mascarado)','accessibility_id','home_saldo','CSV'],['atalho_cartoes','Atalho Cartões','accessibility_id','home_cartoes','observado']],
+  valor:[['campo_valor','Campo valor','accessibility_id','pix_valor_input','CSV'],['btn_continuar','Botão Continuar','accessibility_id','pix_valor_continuar','CSV']],
+  confirmar:[['btn_confirmar','Botão Confirmar Pix','accessibility_id','pix_confirmar','CSV · bloqueado']]
+};
+const TIPOS = {executar:'Executar teste', explorar:'Explorar', mapear:'Mapear', exportar:'Exportar scripts', jornada:'Jornada'};
+const OBJS = ['Entrar e abrir o extrato do mês atual','Abrir a fatura do cartão e conferir o vencimento','Fazer Pix de valor mínimo para a conta de teste','Trocar a foto do perfil','Conferir o comprovante do último Pix','Entrar com código OTP e ver o saldo mascarado'];
+let RUNS = [];
+let runSeq = 1100;
+for (let i = 0; i < 46; i++){
+  const tipoK = pick(['executar','executar','executar','explorar','mapear','exportar']);
+  const plat = pick(['android','android','ios','web']);
+  const alvo = rnd() < .6 ? 'bs' : 'local';
+  const r = rnd();
+  const status = r < .74 ? 'Passou' : r < .93 ? 'Falhou' : 'Interrompido';
+  const passos = tipoK === 'explorar' ? 120 + Math.floor(rnd()*400) : tipoK === 'mapear' ? 300 + Math.floor(rnd()*600) : 8 + Math.floor(rnd()*14);
+  const calls = tipoK === 'executar' ? (rnd() < .65 ? 0 : 1 + Math.floor(rnd()*3)) : Math.floor(passos*(.01 + rnd()*.03));
+  RUNS.push({id:'EX-' + (runSeq - i), tipo:TIPOS[tipoK], tipoK, obj: tipoK === 'executar' ? pick(OBJS) : tipoK === 'explorar' ? 'Exploração de ' + (20 + Math.floor(rnd()*40)) + ' min' : tipoK === 'mapear' ? 'Mapeamento incremental do build' : 'Specs das jornadas de acesso',
+    plat, alvo, device: pick(DEVICES[plat][alvo]), status, passos, calls, custo: calls*0.0004 + (calls > 2 ? 0.011 : 0), dur: passos*(alvo === 'bs' ? 5 : 2.5) + calls*4,
+    inicio: new Date(NOW.getTime() - (i*3.1 + rnd()*2)*3600*1000), autor: pick(['Lohn','Ana (QE)','Pipeline noturno','Bruno (QE)'])});
+}
+let FAILS = [
+  {id:'FL-31', t:'Crash ao voltar do comprovante para o início', tela:'Comprovante', sev:'Alta', n:7, sit:'Nova', plat:'android'},
+  {id:'FL-30', t:'Tela de erro genérica ao abrir a fatura sem conexão estável', tela:'Fatura', sev:'Média', n:3, sit:'Nova', plat:'ios'},
+  {id:'FL-29', t:'Botão Continuar cortado em telas de 5,4 polegadas', tela:'Valor', sev:'Média', n:2, sit:'Nova', plat:'ios'},
+  {id:'FL-28', t:'Mensagem técnica exposta: código HTTP 500 no extrato', tela:'Extrato', sev:'Alta', n:4, sit:'Bug aberto', plat:'android'},
+  {id:'FL-27', t:'Carregamento do início acima de 6 s', tela:'Início', sev:'Baixa', n:11, sit:'Nova', plat:'android'},
+  {id:'FL-26', t:'Texto placeholder “lorem” no perfil', tela:'Perfil', sev:'Baixa', n:1, sit:'Descartada', plat:'web'},
+  {id:'FL-25', t:'Erro de console ao abrir cartões no web', tela:'Cartões', sev:'Baixa', n:5, sit:'Bug aberto', plat:'web'}
+];
+const DAYS = Array.from({length:90}, (_, i) => { const d = new Date(NOW.getTime() - (89 - i)*864e5); return {d, device: 0.9 + rnd()*1.6 + (d.getDay() % 6 === 0 ? -0.6 : 0), ia: 0.02 + rnd()*0.06 + (i % 7 === 3 ? 0.25 : 0)}; });
+const JOURNEYS = [
+  {id:'acesso', n:'Acesso e conta', telas:6, w:.34, ia:.8, sem:99.4},
+  {id:'pix', n:'Pix e pagamentos', telas:4, w:.27, ia:1.6, sem:98.7},
+  {id:'cartoes', n:'Cartões e perfil', telas:4, w:.18, ia:1.1, sem:99.1},
+  {id:'investimentos', n:'Investimentos', telas:9, w:.11, ia:2.4, sem:97.9},
+  {id:'emprestimos', n:'Empréstimos e crédito', telas:7, w:.10, ia:2.9, sem:97.2}
+];
+const JOR_DETAIL = {
+  acesso:[['Entrar e abrir o extrato do mês atual','teste'],['Login com OTP','etapa'],['Comprovante','tela']],
+  pix:[['Fazer Pix de valor mínimo para a conta de teste','teste'],['Valor','tela'],['Confirmação (bloqueada)','tela']],
+  cartoes:[['Abrir a fatura do cartão e conferir o vencimento','teste'],['Fatura','tela'],['Perfil','tela']],
+  investimentos:[['Exploração noturna','exploração'],['Resgate (nova)','tela'],['Simulação','tela']],
+  emprestimos:[['Exploração noturna','exploração'],['Simulação de crédito','tela'],['Contratação (bloqueada)','tela']]
+};
+const MONTHS = ['jul','ago','set','out','nov','dez'].map((m, i) => {
+  const execs = [0, 0, 180, 920, 1840, 520][i];
+  return {m: m + '/26', execs, device: [0,0,9.4,31.2,52.8,14.6][i], ia: [0,0,4.1,3.6,2.3,0.6][i], sem: [0,0,88.2,95.6,98.4,98.9][i], obs: i < 2 ? 'Antes do agente' : i === 2 ? 'Piloto, sem CSV' : i === 5 ? 'Mês em andamento' : ''};
+});
+const CFG = {
+  teto: 50, tetoEx: 0.5,
+  blocked: ['Confirmar Pix','Confirmar transferência','Pagar','Excluir conta','Alterar senha','Desvincular aparelho','Sair'],
+  allowed: ['Pix de valor mínimo para conta de teste'],
+  switches: [['mask','Mascarar dados pessoais antes de qualquer IA','Obrigatório pela LGPD; não pode ser desligado.', true, true],['local','Usar modelo local antes do LLM na nuvem','Degrau 3 da escada de custo.', true, false],['cache','Prompt caching e cache de respostas','Reduz custo de chamadas repetidas.', true, false],['bug','Abrir bug só depois de revisão humana','Evita ruído no Azure Boards.', true, false]],
+  models: [['Dar nome a telas novas','haiku'],['Dado de formulário e desvio simples','haiku'],['Planejar teste em PT-BR','sonnet'],['Desatolar a exploração','sonnet'],['Casos raros, com aprovação','opus']]
+};
+const MODELS = {haiku:'Claude Haiku 5.5', sonnet:'Claude Sonnet 5.5', opus:'Claude Opus 5.5', azure:'Azure OpenAI (deployment)', local:'Modelo local na GPU'};
+let QUEUE = [];
+
+/* ---------- navegação ---------- */
+const VIEWS = [['geral','Visão geral'],['mapa','Mapa de fluxos'],['solicitar','Solicitar ao agente'],['execucoes','Execuções'],['falhas','Falhas'],['conhecimento','Conhecimento'],['custos','Custos'],['config','Configurações']];
+function buildNav(){
+  const side = $('#side'), m = $('#mnav'); side.replaceChildren(); m.replaceChildren();
+  const openFails = FAILS.filter(f => f.sit === 'Nova').length;
+  VIEWS.forEach(([k, n]) => {
+    const badge = k === 'falhas' && openFails ? h('span', {class:'badge crit', text:String(openFails)}) : k === 'geral' && QUEUE.length ? h('span', {class:'badge live', text:String(QUEUE.length)}) : null;
+    side.append(h('a', {href:'#' + k, 'data-v':k}, n, badge));
+    m.append(h('a', {href:'#' + k, 'data-v':k, text:n}));
+  });
+  markNav();
+}
+function markNav(){ const v = current(); $$('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v)); }
+function current(){ const k = location.hash.slice(1); return VIEWS.some(v => v[0] === k) ? k : 'geral'; }
+function show(){
+  const v = current();
+  $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  markNav();
+  if (v === 'custos'){ drawCost(); renderMonths(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', show);
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g){ location.hash = g.dataset.go; } });
+
+/* ---------- visão geral ---------- */
+function renderOverview(){
+  const today = RUNS.filter(r => NOW - r.inicio < 864e5 && r.status !== 'Na fila' && r.status !== 'Rodando');
+  const ok = today.filter(r => r.status === 'Passou').length;
+  const monthIA = DAYS.slice(-30).reduce((a, d) => a + d.ia, 0) + RUNS.filter(r => r.extra).reduce((a, r) => a + r.custo, 0);
+  const steps = RUNS.reduce((a, r) => a + r.passos, 0), calls = RUNS.reduce((a, r) => a + r.calls, 0);
+  const k = $('#kpis'); k.replaceChildren(
+    kpi('Execuções nas últimas 24 h', String(today.length), `${ok} passaram`),
+    kpi('Taxa de sucesso', today.length ? nf(ok/today.length*100,0,0) + '%' : '–', 'falhas de ambiente separadas'),
+    kpi('Decisões sem IA da nuvem', nf((1 - calls/steps)*100,1,1) + '%', `${nf(calls,0,0)} chamadas em ${nf(steps,0,0)} passos`),
+    kpiMeter('IA no mês', usd(monthIA), `de ${usd(CFG.teto)} de teto`, monthIA/CFG.teto)
+  );
+  renderLive();
+  const st = SCREEN_STATUS.android, cnt = {};
+  Object.values(st).forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  $('#maphealth').replaceChildren(
+    h('p', {style:'margin:0 0 10px', text:`${SCREENS.length} telas no mapa Android, ${Object.values(ELEMS).flat().length} elementos de exemplo.`}),
+    ...Object.entries(ST).map(([key, v]) => h('div', {style:'display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--rule-2); font-size:14px'}, h('span', {style:'display:flex; gap:8px; align-items:center'}, h('i', {class:'dot', style:'border-color:' + v.c}), v.n), h('b', {text:String(cnt[key] || 0)})))
+  );
+  const fb = $('#ov-falhas'); fb.replaceChildren();
+  FAILS.filter(f => f.sit === 'Nova').slice(0, 5).forEach(f => fb.append(h('tr', {class:'click', onclick:() => location.hash = 'falhas'}, h('td', null, h('b', {text:f.t}), h('div', {class:'hint', text:f.tela + ', ' + platName(f.plat)})), h('td', null, h('span', {class:'pill sev-' + sevKey(f.sev), text:f.sev})))));
+  const rb = $('#ov-runs'); rb.replaceChildren();
+  RUNS.slice(0, 6).forEach(r => rb.append(h('tr', {class:'click', onclick:() => openRun(r)}, h('td', null, h('b', {text:r.obj}), h('div', {class:'hint', text:`${r.id}, ${platName(r.plat)}, ${r.device}`})), h('td', null, stat(r.status)))));
+}
+function kpi(l, v, d){ return h('div', {class:'card kpi'}, h('div', {class:'l', text:l}), h('div', {class:'v', text:v}), h('div', {class:'d', text:d})); }
+function kpiMeter(l, v, d, frac){ return h('div', {class:'card kpi'}, h('div', {class:'l', text:l}), h('div', {class:'v', text:v}), h('div', {class:'d', text:d}), h('div', {class:'meter'}, h('i', {style:`width:${Math.min(100, frac*100).toFixed(1)}%`}))); }
+const platName = p => ({android:'Android', ios:'iOS', web:'Web'})[p];
+const sevKey = s => ({Alta:'alta', 'Média':'media', Baixa:'baixa'})[s];
+function stat(sx){ const c = {Passou:'ok', Falhou:'fail', Rodando:'run', 'Na fila':'wait', 'Em espera':'wait', Interrompido:'stop', Cancelado:'stop'}[sx] || ''; return h('span', {class:'st ' + c}, h('i'), sx); }
+function renderLive(){
+  const box = $('#live'); box.replaceChildren();
+  $('#live-count').textContent = String(QUEUE.length);
+  if (!QUEUE.length){ box.append(h('div', {class:'empty', text:'Nada rodando agora. Envie um pedido em Solicitar ao agente.'})); return; }
+  QUEUE.forEach(q => box.append(h('div', {class:'live-item'},
+    h('div', null, h('div', {class:'t', text:`${q.id}: ${q.obj}`}), h('div', {class:'m', text:`${q.tipo}, ${platName(q.plat)}, ${q.device}. Passo ${q.done} de ${q.passos}, ${q.calls} chamadas de IA.`})),
+    h('div', {style:'display:flex; gap:8px; align-items:center'}, stat(q.status), h('button', {class:'btn small danger', type:'button', text:'Cancelar', onclick:() => cancel(q)})),
+    h('div', {class:'progress'}, h('i', {style:`width:${(q.done/q.passos*100).toFixed(0)}%`}))
+  )));
+}
+
+/* ---------- mapa ---------- */
+let selScreen = 'inicio';
+function drawFlow(){
+  const svg = $('#flow'); svg.replaceChildren();
+  const plat = $('#map-plat').value, st = SCREEN_STATUS[plat];
+  const by = Object.fromEntries(SCREENS.map(x => [x.id, x]));
+  LINES.forEach(L => { for (let i = 0; i < L.ids.length - 1; i++){ const a = by[L.ids[i]], b = by[L.ids[i+1]]; svg.append(s('line', {class:'seg', x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:L.c, 'stroke-opacity': st[b.id] === 'nao' ? .25 : 1})); } });
+  svg.append(s('line', {x1:481, y1:106, x2:481, y2:134, stroke:'var(--ink)', 'stroke-width':4, 'stroke-linecap':'round'}));
+  SCREENS.forEach(x => {
+    const key = st[x.id], col = ST[key].c;
+    const g = s('g', {class:'stn' + (x.id === selScreen ? ' on' : ''), tabindex:'0', role:'button', 'aria-label':`${x.n}: ${ST[key].n}`, onclick:() => selectScreen(x.id), onkeydown:e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectScreen(x.id); } }},
+      s('title', {text:`${x.n}: ${ST[key].n}`}),
+      s('circle', {class:'r', cx:x.x, cy:x.y, r:x.big ? 13 : 10, stroke:col, 'stroke-dasharray': key === 'nova' ? '4 3' : key === 'cod' ? '2 4' : null}),
+      s('text', {x:x.lx, y:x.ly, 'text-anchor':x.a, text:x.n}));
+    svg.append(g);
+  });
+  $('#map-legend').replaceChildren(...Object.values(ST).map(v => h('span', null, h('i', {class:'dot', style:'border-color:' + v.c}), v.n)), ...LINES.map(L => h('span', null, h('i', {class:'sw', style:`background:${L.c}; height:5px; width:18px`}), L.n)));
+  renderScreen();
+}
+function selectScreen(id){ selScreen = id; drawFlow(); }
+function renderScreen(){
+  const x = SCREENS.find(z => z.id === selScreen), plat = $('#map-plat').value, key = SCREEN_STATUS[plat][x.id];
+  const runs = RUNS.filter(r => r.plat === plat).slice(0, 4);
+  const els = ELEMS[x.id] || [];
+  const box = $('#screen-detail');
+  box.replaceChildren(...[
+    h('h2', null, x.n, h('span', {class:'pill', style:'margin-left:auto', text:ST[key].n})),
+    h('dl', {class:'kv'},
+      h('dt', {text:'Plataforma'}), h('dd', {text:platName(plat)}),
+      h('dt', {text:'Origem'}), h('dd', {text: key === 'nova' ? 'Observada pelo crawler' : 'CSV do time, confirmada no device'}),
+      h('dt', {text:'Última visita'}), h('dd', {text:hhmm(RUNS[2].inicio)}),
+      h('dt', {text:'Reconhecida por'}), h('dd', {text: key === 'nova' ? 'Hash da árvore (nome dado por IA uma vez)' : 'Âncoras do CSV, sem IA'})),
+    key === 'div' ? h('p', {class:'hint', style:'background:var(--warn-soft); padding:8px 10px; border-radius:8px', text:'Um seletor do CSV não bate com o build atual. O agente usa o que achou no device; corrija a linha no próximo CSV.'}) : null,
+    key === 'nao' ? h('p', {class:'hint', style:'background:var(--crit-soft); padding:8px 10px; border-radius:8px', text:'Tela do CSV que não apareceu neste build. Pode ser remoção ou bug; nada foi apagado do mapa.'}) : null,
+    h('h2', {style:'margin-top:14px', text:'Elementos'}),
+    els.length ? h('div', {class:'tw'}, h('table', {class:'els'}, h('tbody', null, els.map(e => h('tr', null, h('td', null, h('b', {text:e[1]}), h('div', null, h('code', {text:`${e[2]}=${e[3]}`}))), h('td', {class:'hint', text:e[4]})))))) : h('div', {class:'empty', text:'Sem elementos de exemplo para esta tela.'}),
+    h('h2', {style:'margin-top:14px', text:'Execuções recentes'}),
+    ...runs.map(r => h('div', {style:'display:flex; justify-content:space-between; gap:8px; font-size:13.5px; padding:4px 0'}, h('a', {href:'#', text:r.id + ' ' + r.obj, onclick:e => { e.preventDefault(); openRun(r); }}), stat(r.status)))
+
+  ].filter(Boolean));
+}
+$('#map-plat').addEventListener('change', drawFlow);
+$('#map-recheck').addEventListener('click', () => { submitReq({tipoK:'mapear', plat:$('#map-plat').value, alvo:'bs', obj:'Conferir mapa no device'}); location.hash = 'geral'; });
+
+/* ---------- solicitar ---------- */
+function fillDevices(){ const p = $('#plat').value, a = $('#alvo').value; $('#device').replaceChildren(...DEVICES[p][a].map(d => h('option', {text:d}))); estimate(); }
+function tipoAtual(){ return $('input[name=tipo]:checked').value; }
+function estimate(){
+  const t = tipoAtual();
+  $('#f-obj').style.display = t === 'executar' ? '' : 'none';
+  $('#f-dur').style.display = t === 'explorar' ? '' : 'none';
+  const alvo = $('#alvo').value;
+  const txt = {
+    executar:'Teste em PT-BR: uma chamada de IA para planejar (cerca de US$ 0,011), depois o caminho roda pelo mapa. Repetições do mesmo objetivo saem do cache, sem custo de IA.',
+    explorar:`Exploração de ${$('#dur').value} min: IA só quando a cobertura parar de crescer, normalmente centavos. Para nas telas de confirmação.`,
+    mapear:'Mapeamento incremental: confere as telas do CSV e explora só as novas. IA para nomear cada tela nova (cerca de US$ 0,0005 cada).',
+    exportar:'Gera specs WebdriverIO a partir dos caminhos aprendidos. Não usa IA.'
+  }[t];
+  $('#estimate').textContent = txt + (alvo === 'bs' ? ' Usa uma paralela do BrowserStack enquanto roda.' : ' Roda no aparelho ou máquina local, sem custo de device.');
+}
+$$('input[name=tipo]').forEach(r => r.addEventListener('change', estimate));
+$('#plat').addEventListener('change', fillDevices); $('#alvo').addEventListener('change', fillDevices); $('#dur').addEventListener('input', estimate);
+$('#req-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = tipoAtual(), obj = $('#obj').value.trim();
+  if (t === 'executar' && obj.length < 8){ $('#req-msg').textContent = 'Descreva o objetivo do teste em uma frase.'; $('#obj').focus(); return; }
+  submitReq({tipoK:t, plat:$('#plat').value, alvo:$('#alvo').value, device:$('#device').value, obj: t === 'executar' ? obj : t === 'explorar' ? `Exploração de ${$('#dur').value} min` : t === 'mapear' ? 'Mapeamento incremental do build' : 'Specs das jornadas aprendidas'});
+  $('#req-msg').textContent = '';
+  location.hash = 'geral';
+});
+function submitReq(o){
+  const id = 'EX-' + (++runSeq + 100);
+  const passos = o.tipoK === 'explorar' ? 60 : o.tipoK === 'mapear' ? 48 : o.tipoK === 'exportar' ? 10 : 14;
+  const q = {id, tipo:TIPOS[o.tipoK], tipoK:o.tipoK, obj:o.obj, plat:o.plat, alvo:o.alvo, device:o.device || DEVICES[o.plat][o.alvo][0], status:'Na fila', passos, done:0, calls:0, custo:0, dur:0, inicio:new Date(), autor:'Lohn', extra:true, log:[]};
+  QUEUE.push(q); RUNS.unshift(q);
+  toast(`${id} entrou na fila.`);
+  refresh();
+  setTimeout(() => tick(q), 900);
+}
+function tick(q){
+  if (q.status === 'Cancelado') return;
+  q.status = 'Rodando';
+  const by = SCREENS.map(x => x.n);
+  const ia = q.done === 0 && q.tipoK === 'executar' ? true : q.tipoK !== 'exportar' && Math.random() < .05;
+  if (ia){ q.calls++; q.custo += q.done === 0 ? 0.011 : 0.0004; }
+  q.log.push({t: q.tipoK === 'exportar' ? `Gerou spec ${q.done + 1}` : `${pick(['Tocou','Leu','Digitou em','Rolou'])} ${by[(q.done*5) % by.length]}`, ia});
+  q.done++; q.dur += q.alvo === 'bs' ? 5 : 2.5;
+  if (q.done >= q.passos){
+    q.status = Math.random() < .85 ? 'Passou' : 'Falhou';
+    QUEUE = QUEUE.filter(x => x !== q);
+    toast(`${q.id} terminou: ${q.status.toLowerCase()}.`);
+    refresh(); return;
+  }
+  if (current() === 'geral') renderLive();
+  setTimeout(() => tick(q), 380);
+}
+function cancel(q){ q.status = 'Cancelado'; QUEUE = QUEUE.filter(x => x !== q); toast(`${q.id} cancelado.`); refresh(); }
+
+/* ---------- execuções ---------- */
+function renderRuns(){
+  const fs = $('#fx-status').value, ft = $('#fx-tipo').value, fp = $('#fx-plat').value, fq = $('#fx-q').value.trim().toLowerCase();
+  const tb = $('#runs'); tb.replaceChildren();
+  const list = RUNS.filter(r => (!fs || r.status === fs) && (!ft || r.tipo === ft) && (!fp || r.plat === fp) && (!fq || (r.id + ' ' + r.obj + ' ' + r.device).toLowerCase().includes(fq)));
+  list.forEach(r => tb.append(h('tr', {class:'click', tabindex:'0', onclick:() => openRun(r), onkeydown:e => { if (e.key === 'Enter') openRun(r); }},
+    h('td', {text:r.id}), h('td', null, h('b', {text:r.obj}), h('div', {class:'hint', text:r.tipo + ', por ' + r.autor})), h('td', {text:platName(r.plat)}), h('td', {text:(r.alvo === 'bs' ? 'BrowserStack: ' : 'Local: ') + r.device}),
+    h('td', null, stat(r.status)), h('td', {class:'n', text:r.dur ? dur(r.dur) : '–'}), h('td', {class:'n', text:String(r.calls)}), h('td', {class:'n', text:usd(r.custo)}), h('td', {text:hhmm(r.inicio)}))));
+  if (!list.length) tb.append(h('tr', null, h('td', {colspan:'9', class:'empty', text:'Nenhuma execução com esses filtros.'})));
+}
+['#fx-status','#fx-tipo','#fx-plat'].forEach(id => $(id).addEventListener('change', renderRuns)); $('#fx-q').addEventListener('input', renderRuns);
+function openRun(r){
+  $('#dr-title').textContent = `${r.id}: ${r.tipo}`;
+  const steps = r.log && r.log.length ? r.log : Array.from({length: Math.min(r.passos, 10)}, (_, i) => ({t: i === 0 ? 'Abriu o app e validou o ambiente de homologação' : i === 1 ? 'Login com OTP pelo provedor (Redis)' : `${['Reconheceu','Tocou em','Leu'][i % 3]} ${SCREENS[(i*3) % SCREENS.length].n}`, ia: r.calls && i === 2}));
+  if (r.status === 'Falhou') steps.push({t:'Falha: tela de erro genérica detectada; print, árvore e vídeo anexados', fail:true});
+  $('#dr-body').replaceChildren(
+    h('p', {style:'margin-top:0'}, h('b', {text:r.obj})),
+    h('dl', {class:'kv'}, h('dt', {text:'Status'}), h('dd', null, stat(r.status)), h('dt', {text:'Plataforma'}), h('dd', {text:platName(r.plat)}), h('dt', {text:'Onde'}), h('dd', {text:(r.alvo === 'bs' ? 'BrowserStack, ' : 'Local, ') + r.device}),
+      h('dt', {text:'Pedido por'}), h('dd', {text:r.autor}), h('dt', {text:'Início'}), h('dd', {text:hhmm(r.inicio)}), h('dt', {text:'Duração'}), h('dd', {text:r.dur ? dur(r.dur) : '–'}),
+      h('dt', {text:'Passos'}), h('dd', {text:nf(r.passos,0,0)}), h('dt', {text:'IA'}), h('dd', {text:`${r.calls} chamadas, ${usd(r.custo)}`})),
+    h('div', {style:'display:flex; gap:8px; flex-wrap:wrap'}, h('button', {class:'btn small', type:'button', text:'Rodar de novo', onclick:() => { closeDrawer(); submitReq({tipoK:r.tipoK, plat:r.plat, alvo:r.alvo, device:r.device, obj:r.obj}); location.hash = 'geral'; }}),
+      h('button', {class:'btn small', type:'button', text:'Ver vídeo no BrowserStack', onclick:() => toast('No produto, abre o vídeo da sessão no BrowserStack.')}),
+      r.tipoK === 'executar' ? h('button', {class:'btn small', type:'button', text:'Gerar spec WebdriverIO', onclick:() => toast('No produto, gera o spec a partir deste caminho.')}) : null),
+    h('h4', {style:'margin:18px 0 0', text:'Passos'}),
+    h('ul', {class:'steps'}, steps.map(st => h('li', {class: st.fail ? 'fail' : st.ia ? 'ia' : null}, st.t, h('small', {text: st.fail ? 'Assinatura FL-31' : st.ia ? 'Chamada de IA (Haiku ou Sonnet), dados mascarados' : 'Resolvido pelo mapa, sem IA'}))))
+  );
+  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('open'); $('#dr-close').focus();
+}
+function closeDrawer(){ $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#scrim').classList.remove('open'); }
+$('#dr-close').addEventListener('click', closeDrawer); $('#scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+/* ---------- falhas ---------- */
+function renderFails(){
+  const fs = $('#ff-sit').value, fv = $('#ff-sev').value;
+  const tb = $('#fails'); tb.replaceChildren();
+  FAILS.filter(f => (!fs || f.sit === fs) && (!fv || f.sev === fv)).forEach(f => tb.append(h('tr', null,
+    h('td', {text:f.id}), h('td', null, h('b', {text:f.t}), h('div', {class:'hint', text:platName(f.plat) + ', caminho reproduzível e evidências anexadas'})), h('td', {text:f.tela}),
+    h('td', null, h('span', {class:'pill sev-' + sevKey(f.sev), text:f.sev})), h('td', {class:'n', text:String(f.n)}), h('td', {text:f.sit}),
+    h('td', null, f.sit === 'Nova' ? h('div', {style:'display:flex; gap:6px; flex-wrap:wrap'},
+      h('button', {class:'btn small', type:'button', text:'Abrir bug', onclick:() => { f.sit = 'Bug aberto'; toast(`Bug criado no Azure Boards para ${f.id} (simulado).`); refresh(); }}),
+      h('button', {class:'btn small', type:'button', text:'Descartar', onclick:() => { f.sit = 'Descartada'; toast(`${f.id} descartada.`); refresh(); }})) : h('span', {class:'hint', text:'–'})))));
+}
+['#ff-sit','#ff-sev'].forEach(id => $(id).addEventListener('change', renderFails));
+
+/* ---------- conhecimento ---------- */
+const REQ = ['tela_id','plataforma','elemento_id','seletor_tipo','seletor'];
+const SAMPLE = 'tela_id;tela_nome;plataforma;elemento_id;elemento_nome;seletor_tipo;seletor;ancora;acao;destino_tela_id;bloqueado\nlogin;Login;todas;btn_entrar;Botão Entrar;accessibility_id;login_entrar;sim;tocar;codigo_otp;nao\ncodigo_otp;Código OTP;todas;btn_validar;Botão Validar;accessibility_id;otp_validar;sim;tocar;inicio;nao\ninicio;Início;todas;atalho_pix;Atalho Pix;accessibility_id;home_pix;sim;tocar;pix_valor;nao\npix_valor;Pix: valor;todas;btn_continuar;Botão Continuar;accessibility_id;pix_valor_continuar;nao;tocar;pix_confirmacao;nao\npix_valor;Pix: valor;todas;btn_continuar;Botão Continuar;accessibility_id;pix_valor_continuar;nao;tocar;pix_confirmacao;nao\npix_confirmacao;Pix: confirmação;todas;btn_confirmar;Botão Confirmar;accessibility_id;pix_confirmar;sim;tocar;comprovante;sim\nperfil;Perfil;todas;campo_cpf;CPF;accessibility_id;;nao;digitar;;nao';
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === sep){ row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur.length || row.length){ row.push(cur); rows.push(row); }
+  return {sep, rows: rows.filter(r => r.some(x => x.trim() !== ''))};
+}
+function validate(text){
+  const {sep, rows} = parseCSV(text);
+  const out = $('#report'); out.replaceChildren();
+  if (!rows.length){ out.append(h('p', {class:'bad', text:'Arquivo vazio.'})); return; }
+  const head = rows[0].map(x => x.trim().toLowerCase()), idx = Object.fromEntries(head.map((c, i) => [c, i]));
+  const errs = [], warns = [];
+  const miss = REQ.filter(c => !(c in idx));
+  if (miss.length) errs.push(['Cabeçalho', `Faltam colunas obrigatórias: ${miss.join(', ')}. Se os nomes forem outros, use um mapeamento de colunas.`]);
+  const seen = new Set(), telas = new Set(), dest = [];
+  rows.slice(1).forEach((r, i) => {
+    const ln = i + 2, g = c => (idx[c] != null ? (r[idx[c]] || '').trim() : '');
+    if (g('tela_id')) telas.add(g('tela_id'));
+    if (!miss.length){
+      REQ.forEach(c => { if (!g(c)) errs.push(['Linha ' + ln, `${c} vazio`]); });
+      const key = g('tela_id') + '|' + g('elemento_id') + '|' + g('plataforma');
+      if (seen.has(key)) errs.push(['Linha ' + ln, `Elemento duplicado: ${g('tela_id')} / ${g('elemento_id')}`]); seen.add(key);
+      if (g('plataforma') && !['android','ios','web','todas'].includes(g('plataforma'))) errs.push(['Linha ' + ln, `Plataforma inválida: ${g('plataforma')}`]);
+    }
+    if (g('destino_tela_id')) dest.push([ln, g('destino_tela_id')]);
+    r.forEach(v => { if (/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(v) || /\b(?:\d[ -]?){16}\b/.test(v)) errs.push(['Linha ' + ln, 'Valor parece CPF ou cartão real: use dado fictício ou uma chave da massa']); });
+  });
+  dest.forEach(([ln, d]) => { if (!telas.has(d)) warns.push(['Linha ' + ln, `Destino ${d} não tem tela no CSV; vira ligação pendente até o crawler achar a tela`]); });
+  const n = rows.length - 1;
+  out.append(h('p', null, h('span', {class: errs.length ? 'bad' : 'ok', text: errs.length ? `${errs.length} erro(s) bloqueiam a importação.` : 'Pronto para importar.'}), ` ${n} linhas, ${telas.size} telas, separador "${sep}".` + (warns.length ? ` ${warns.length} aviso(s).` : '')));
+  if (errs.length || warns.length) out.append(h('div', {class:'tw'}, h('table', null, h('thead', null, h('tr', null, h('th', {text:'Onde'}), h('th', {text:'Tipo'}), h('th', {text:'Detalhe'}))), h('tbody', null,
+    errs.map(e => h('tr', null, h('td', {text:e[0]}), h('td', null, h('span', {class:'pill sev-alta', text:'Erro'})), h('td', {text:e[1]}))),
+    warns.map(e => h('tr', null, h('td', {text:e[0]}), h('td', null, h('span', {class:'pill sev-media', text:'Aviso'})), h('td', {text:e[1]})))))));
+  out.append(h('div', {style:'margin-top:10px'}, h('button', {class:'btn primary small', type:'button', disabled: errs.length ? true : null, text:'Importar para o mapa', onclick:() => { toast(`${n} elementos importados como "importado". A conferência roda no próximo mapeamento.`); renderRecon(n); }})));
+}
+function renderRecon(extra){
+  const base = {conf:142, div:9, nova:17, nao:3};
+  if (extra) base.conf += 0;
+  $('#recon').replaceChildren(
+    h('p', {class:'hint', style:'margin-top:0', text:'Último mapeamento Android, build 4.12.0 (812).' + (extra ? ` ${extra} linhas novas aguardando conferência.` : '')}),
+    ...[['conf','Confirmados','Encontrados como o CSV descreve'],['div','Divergentes','Seletor não bate; ver linhas a corrigir'],['nova','Novos','No app e fora do CSV'],['nao','Não encontrados','No CSV e fora do app: alerta']].map(([k, n, d]) =>
+      h('div', {style:'display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--rule-2)'}, h('div', null, h('b', {text:n}), h('div', {class:'hint', text:d})), h('b', {style:'font-size:1.3rem', text:String(base[k])}))));
+}
+$('#csvfile').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(validate); });
+$('#sample').addEventListener('click', () => validate(SAMPLE));
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) f.text().then(validate); });
+$('#exp-csv').addEventListener('click', () => {
+  const lines = ['tela_id;tela_nome;plataforma;elemento_id;elemento_nome;seletor_tipo;seletor;origem'];
+  Object.entries(ELEMS).forEach(([t, list]) => list.forEach(e => lines.push([t, SCREENS.find(x => x.id === t).n, 'android', e[0], e[1], e[2], e[3], e[4]].join(';'))));
+  const a = h('a', {href:URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'})), download:'mapa-telas-android.csv'});
+  document.body.append(a); a.click(); setTimeout(() => a.remove(), 300);
+});
+
+/* ---------- custos ---------- */
+const PLAT_W = {'':1, android:.55, ios:.3, web:.15};
+function costFilter(){
+  const per = +$('#c-per').value, plat = $('#c-plat').value, jor = $('#c-jor').value;
+  const jw = jor ? JOURNEYS.find(j => j.id === jor).w : 1, pw = PLAT_W[plat];
+  const days = DAYS.slice(-per).map(d => ({d:d.d, device:d.device*jw*pw, ia:d.ia*jw*pw*(jor ? JOURNEYS.find(j => j.id === jor).ia : 1)}));
+  const prev = DAYS.slice(-2*per, -per);
+  return {per, plat, jor, jw, pw, days, prevTotal: prev.length ? prev.reduce((a, d) => a + d.device + d.ia, 0)*jw*pw : 0};
+}
+function renderCostKpis(){
+  const f = costFilter();
+  const ia = f.days.reduce((a, d) => a + d.ia, 0), dev = f.days.reduce((a, d) => a + d.device, 0);
+  const execs = Math.round(f.per*62*f.jw*f.pw);
+  const delta = f.prevTotal ? (ia + dev)/f.prevTotal - 1 : 0;
+  $('#cost-kpis').replaceChildren(
+    kpiMeter('IA no período', usd(ia), f.per === 30 ? `teto de ${usd(CFG.teto)} por mês` : `teto de ${usd(CFG.teto*3)} em 90 dias`, ia/(CFG.teto*f.per/30)),
+    kpi('Device no período', usd(dev), 'minutos de paralela, rateados'),
+    kpi('Custo por execução', usd((ia + dev)/Math.max(1, execs)), `${nf(execs,0,0)} execuções no período`),
+    kpi('Vs. período anterior', f.prevTotal ? (delta > 0 ? '+' : '') + nf(delta*100,0,0) + '%' : '–', f.prevTotal ? 'gasto total, IA e device' : 'sem dados anteriores'));
+  $('#c-title').textContent = `Gasto por dia, últimos ${f.per} dias (US$)`;
+  const tb = $('#by-task'); tb.replaceChildren();
+  const k = f.per/30*f.jw*f.pw;
+  [['Dar nome a telas novas', 212, 0.11],['Dado de formulário e desvio simples', 640, 0.25],['Planejar teste em PT-BR', 41, 0.45],['Desatolar a exploração', 38, 0.49],['Casos raros, com aprovação', 0, 0]].forEach(r =>
+    tb.append(h('tr', null, h('td', {text:r[0]}), h('td', {text:MODELS[CFG.models.find(m => m[0] === r[0])[1]]}), h('td', {class:'n', text:nf(Math.round(r[1]*k),0,0)}), h('td', {class:'n', text:usd(r[2]*k)}))));
+  renderJourneys(f); renderMonths();
+}
+let openJor = null;
+function renderJourneys(f){
+  const tb = $('#by-jor'); tb.replaceChildren();
+  const totDev = DAYS.slice(-f.per).reduce((a, d) => a + d.device, 0)*f.pw, totIA = DAYS.slice(-f.per).reduce((a, d) => a + d.ia, 0)*f.pw;
+  JOURNEYS.filter(j => !f.jor || j.id === f.jor).forEach((j, i) => {
+    const dev = totDev*j.w, ia = totIA*j.w*j.ia/1.4, execs = Math.max(1, Math.round(f.per*62*j.w*f.pw));
+    const trend = [-.12, .04, -.08, .21, .35][i % 5];
+    tb.append(h('tr', {class:'click', tabindex:'0', onclick:() => { openJor = openJor === j.id ? null : j.id; renderJourneys(f); }, onkeydown:e => { if (e.key === 'Enter'){ openJor = openJor === j.id ? null : j.id; renderJourneys(f); } }},
+      h('td', null, h('b', {text:j.n})), h('td', {class:'n', text:String(j.telas)}), h('td', {class:'n', text:nf(execs,0,0)}), h('td', {class:'n', text:usd(dev)}), h('td', {class:'n', text:usd(ia)}),
+      h('td', {class:'n', text:usd(dev + ia)}), h('td', {class:'n', text:usd((dev + ia)/execs)}), h('td', {class:'n', text:nf(j.sem,1,1) + '%'}),
+      h('td', {class:'n', text:(trend > 0 ? '+' : '') + nf(trend*100,0,0) + '%'})));
+    if (openJor === j.id){
+      tb.append(h('tr', null, h('td', {colspan:'9', style:'background:var(--neutral-soft)'},
+        h('div', {class:'hint', style:'margin-bottom:6px', text: trend > .15 ? 'Gasto subiu: telas novas neste build pediram IA para ganhar nome. Importe-as no CSV para zerar esse custo.' : 'Onde o gasto desta jornada se concentra:'}),
+        ...JOR_DETAIL[j.id].map((d, k) => h('div', {style:'display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:13.5px'}, h('span', null, h('b', {text:d[0]}), ' ', h('span', {class:'hint', text:'(' + d[1] + ')'})), h('span', {class:'n', text:usd((dev + ia)*[.46,.31,.23][k])}))))));
+    }
+  });
+}
+function renderMonths(){
+  const tb = $('#by-month'); tb.replaceChildren();
+  MONTHS.forEach(m => tb.append(h('tr', null, h('td', null, h('b', {text:m.m}), m.obs ? h('span', {class:'hint', text:'  ' + m.obs}) : null),
+    h('td', {class:'n', text:m.execs ? nf(m.execs,0,0) : '–'}), h('td', {class:'n', text:m.execs ? usd(m.device) : '–'}), h('td', {class:'n', text:m.execs ? usd(m.ia) : '–'}),
+    h('td', {class:'n', text:m.execs ? usd(m.device + m.ia) : '–'}), h('td', {class:'n', text:m.execs ? usd((m.device + m.ia)/m.execs) : '–'}), h('td', {class:'n', text:m.execs ? nf(m.sem,1,1) + '%' : '–'}))));
+  const chart = $('#month-chart'), svg = $('#monthsvg'); svg.replaceChildren();
+  const narrow = chart.clientWidth < 560, W = narrow ? 400 : 860, H = 210, L = 40, R = 12, T = 10, B = 26;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const ymax = Math.ceil(Math.max(...MONTHS.map(m => m.device + m.ia))/10)*10 || 10;
+  const bw = (W - L - R)/MONTHS.length, X = i => L + i*bw, Y = v => T + (H - T - B)*(1 - v/ymax);
+  for (let t = 0; t <= ymax; t += ymax/4){ svg.append(s('line', {x1:L, x2:W-R, y1:Y(t), y2:Y(t), stroke: t ? 'var(--grid)' : 'var(--axis)'})); svg.append(s('text', {class:'c-axis', x:L-6, y:Y(t)+4, 'text-anchor':'end', text:nf(t,0,0)})); }
+  const tip = $('.tip', chart);
+  MONTHS.forEach((m, i) => {
+    const x = X(i) + bw*.25, w = bw*.5, yd = Y(m.device), yi = Y(m.device + m.ia);
+    if (m.execs){
+      svg.append(s('rect', {x, y:yd, width:w, height:Y(0)-yd, fill:'var(--device)'}));
+      svg.append(s('path', {d:`M${x},${yd-2} V${yi+4} q0,-4 4,-4 h${w-8} q4,0 4,4 V${yd-2} z`, fill:'var(--ai)'}));
+      svg.append(s('text', {class:'c-axis', x:x+w/2, y:yi-6, 'text-anchor':'middle', style:'font-weight:700; fill:var(--ink)', text:nf(m.device + m.ia,0,0)}));
+    }
+    svg.append(s('text', {class:'c-axis', x:x+w/2, y:H-8, 'text-anchor':'middle', text:m.m}));
+    const hit = s('rect', {x:X(i), y:T, width:bw, height:H-T-B, fill:'transparent'});
+    hit.addEventListener('pointermove', e => { tip.replaceChildren(h('b', {text:m.m}), h('div', {text: m.execs ? `Device: ${usd(m.device)}` : m.obs}), m.execs ? h('div', {text:`IA: ${usd(m.ia)}`}) : null, m.execs ? h('div', {text:`${nf(m.execs,0,0)} execuções`}) : null);
+      tip.hidden = false; const b = chart.getBoundingClientRect(); let px = e.clientX - b.left + 12; if (px + 170 > b.width) px -= 190; tip.style.left = px + 'px'; tip.style.top = (e.clientY - b.top + 12) + 'px'; });
+    hit.addEventListener('pointerleave', () => tip.hidden = true);
+    svg.append(hit);
+  });
+  svg.setAttribute('aria-label', 'Gasto mensal: IA cai de setembro a dezembro enquanto as execuções crescem.');
+}
+function drawCost(){
+  const f = costFilter();
+  const chart = $('#cost-chart'), svg = $('#costsvg'); svg.replaceChildren();
+  const narrow = chart.clientWidth < 560;
+  const W = narrow ? 400 : 860, H = 240, L = 40, R = 12, T = 10, B = 28;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const days = f.days, max = Math.max(...days.map(d => d.ia + d.device));
+  const ymax = max > 2 ? Math.ceil(max) : Math.ceil(max*4)/4 || 1, stepY = ymax/4;
+  const bw = (W - L - R)/days.length, X = i => L + i*bw, Y = v => T + (H - T - B)*(1 - v/ymax);
+  for (let t = 0; t <= ymax + 1e-9; t += stepY){ svg.append(s('line', {x1:L, x2:W-R, y1:Y(t), y2:Y(t), stroke: t ? 'var(--grid)' : 'var(--axis)'})); svg.append(s('text', {class:'c-axis', x:L-6, y:Y(t)+4, 'text-anchor':'end', text:nf(t,0,2)})); }
+  const tip = $('.tip', chart);
+  const every = days.length > 30 ? (narrow ? 21 : 14) : (narrow ? 7 : 5);
+  days.forEach((d, i) => {
+    const x = X(i) + bw*.15, w = Math.max(1, bw*.7), yd = Y(d.device), yi = Y(d.device + d.ia);
+    svg.append(s('rect', {x, y:yd, width:w, height:Y(0)-yd, fill:'var(--device)'}));
+    if (yd - yi > 2) svg.append(s('rect', {x, y:yi, width:w, height:yd-yi-1, fill:'var(--ai)'}));
+    if (i % every === 0 || i === days.length - 1) svg.append(s('text', {class:'c-axis', x:X(i)+bw/2, y:H-8, 'text-anchor':'middle', text:d.d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'})}));
+    const hit = s('rect', {x:X(i), y:T, width:bw, height:H-T-B, fill:'transparent'});
+    hit.addEventListener('pointermove', e => {
+      tip.replaceChildren(h('b', {text:d.d.toLocaleDateString('pt-BR')}), h('div', {text:'Device: ' + usd(d.device)}), h('div', {text:'IA: ' + usd(d.ia)}));
+      tip.hidden = false; const b = chart.getBoundingClientRect(); let px = e.clientX - b.left + 12; if (px + 170 > b.width) px -= 190; tip.style.left = px + 'px'; tip.style.top = (e.clientY - b.top + 12) + 'px';
+    });
+    hit.addEventListener('pointerleave', () => tip.hidden = true);
+    svg.append(hit);
+  });
+  svg.setAttribute('aria-label', `Gasto diário de ${f.per} dias: device na base, IA no topo de cada barra.`);
+}
+$('#c-jor').append(...JOURNEYS.map(j => h('option', {value:j.id, text:j.n})));
+['#c-per','#c-plat','#c-jor'].forEach(id => $(id).addEventListener('change', () => { openJor = null; renderCostKpis(); drawCost(); }));
+$('#c-csv').addEventListener('click', () => {
+  const f = costFilter();
+  const lines = ['data;device_usd;ia_usd;total_usd', ...f.days.map(d => [d.d.toISOString().slice(0,10), d.device.toFixed(4), d.ia.toFixed(4), (d.device + d.ia).toFixed(4)].join(';'))];
+  const a = h('a', {href:URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'})), download:`custos-${f.per}-dias.csv`});
+  document.body.append(a); a.click(); setTimeout(() => a.remove(), 300);
+});
+window.addEventListener('resize', () => { if (current() === 'custos'){ drawCost(); renderMonths(); } });
+
+/* ---------- configurações ---------- */
+function renderConfig(){
+  $('#models').replaceChildren(...CFG.models.map(m => h('label', {class:'switch', style:'justify-content:space-between'}, h('span', {text:m[0]}),
+    h('select', {onchange:e => { m[1] = e.target.value; }}, Object.entries(MODELS).map(([k, n]) => h('option', {value:k, text:n, selected: k === m[1] ? true : null}))))));
+  $('#switches').replaceChildren(...CFG.switches.map(sw => h('label', {class:'switch'}, h('input', {type:'checkbox', checked: sw[3] ? true : null, disabled: sw[4] ? true : null, onchange:e => sw[3] = e.target.checked}), h('span', null, sw[1], h('span', {class:'why', text:sw[2]})))));
+  chips('#blocked', CFG.blocked); chips('#allowed', CFG.allowed);
+}
+function chips(sel, arr){ $(sel).replaceChildren(...arr.map((t, i) => h('span', {class:'chip'}, t, h('button', {type:'button', 'aria-label':'Remover ' + t, text:'×', onclick:() => { arr.splice(i, 1); chips(sel, arr); }})))); }
+$('#add-block').addEventListener('submit', e => { e.preventDefault(); const v = $('#new-block').value.trim(); if (v){ CFG.blocked.push(v); $('#new-block').value = ''; chips('#blocked', CFG.blocked); } });
+$('#add-allow').addEventListener('submit', e => { e.preventDefault(); const v = $('#new-allow').value.trim(); if (v){ CFG.allowed.push(v); $('#new-allow').value = ''; chips('#allowed', CFG.allowed); } });
+$('#save-cfg').addEventListener('click', () => { CFG.teto = parseFloat($('#cfg-teto').value) || 0; CFG.tetoEx = parseFloat($('#cfg-teto-ex').value) || 0; toast('Configurações salvas e registradas na auditoria (simulado).'); refresh(); });
+
+/* ---------- início ---------- */
+function refresh(){ buildNav(); renderOverview(); renderRuns(); renderFails(); renderCostKpis(); if (current() === 'custos') drawCost(); }
+fillDevices(); renderConfig(); renderRecon(0); drawFlow(); refresh(); show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# PilotHQ no PR do app Flutter (AGT-1709). Vai no pipeline de validação de PR do repositório do APP,
+# não no do agente. Lê o código no próprio agente do pipeline: nada sai da rede e nada vai para IA.
+# Comenta no PR as telas novas, alteradas e removidas e os testes sugeridos.
+trigger: none
+pr: { branches: { include: [main, release/*] } }
+pool: { vmImage: ubuntu-latest }
+variables:
+  - group: agente-testes-ia
+steps:
+  - checkout: self
+    fetchDepth: 0                      # o diff precisa do commit base
+  - checkout: git://Qualidade/agente-testes-ia
+    path: s/pilothq
+  - script: cd $(Pipeline.Workspace)/s/pilothq && npm ci && npm run build
+    displayName: Preparar o PilotHQ
+  - script: |
+      node $(Pipeline.Workspace)/s/pilothq/dist/cli.js codigo diff \
+        --caminho $(Build.SourcesDirectory) --pasta-app app \
+        --base origin/$(System.PullRequest.TargetBranchName) --head HEAD \
+        --pr $(System.PullRequest.PullRequestId) --repositorio $(Build.Repository.Name) \
+        --saida $(Build.ArtifactStagingDirectory)/pilothq-telas.md
+    displayName: Telas afetadas pelo PR
+    env: { SYSTEM_ACCESSTOKEN: $(System.AccessToken) }   # a conta do build precisa de "Contribute to pull requests" no repositório
+  - script: node $(Pipeline.Workspace)/s/pilothq/dist/cli.js codigo lint --caminho $(Build.SourcesDirectory)/app --minimo 30
+    displayName: Identificadores de teste (Key/Semantics)
+    continueOnError: true
+  - publish: $(Build.ArtifactStagingDirectory)/pilothq-telas.md
+    artifact: pilothq-telas

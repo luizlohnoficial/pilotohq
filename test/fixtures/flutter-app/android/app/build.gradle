@@ -1,0 +1,13 @@
+android {
+    namespace "coop.demo.app"
+    flavorDimensions "ambiente"
+    productFlavors {
+        hml {
+            dimension "ambiente"
+            applicationIdSuffix ".hml"
+        }
+        prd {
+            dimension "ambiente"
+        }
+    }
+}

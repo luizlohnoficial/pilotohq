@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cooperativa Demo — homologação</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; background: #f4f6f9; color: #1d2433; }
+  main { max-width: 420px; margin: 0 auto; padding: 20px; background: #fff; min-height: 100vh; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #c9d1de; background: #fff; cursor: pointer; }
+  button.p { background: #0b5cad; color: #fff; border-color: #0b5cad; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #c9d1de; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .keypad button { margin: 0; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 6px 0; border-bottom: 1px solid #eef0f4; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script>
+// App bancário de demonstração para os testes ponta a ponta do agente.
+// Imita o que importa do app real: login com teclado embaralhado, OTP por SMS, biometria, saldo dinâmico,
+// Pix até a confirmação, lista de cartões de tamanho variável, fatura longa e uma tela com defeito.
+const app = document.getElementById('app');
+const st = () => JSON.parse(sessionStorage.getItem('demo') || '{}');
+const save = (patch) => sessionStorage.setItem('demo', JSON.stringify({ ...st(), ...patch }));
+const go = (r) => { location.hash = r; };
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const k of kids.flat()) if (k != null) e.append(k); return e; };
+const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: cls, onclick }, text);
+const money = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const screens = {
+  '': () => { // splash
+    app.replaceChildren(h('div', { role: 'progressbar', 'aria-label': 'Carregando' }), h('p', {}, 'Carregando...'));
+    setTimeout(() => { if (!location.hash || location.hash === '#/') go('#/boas-vindas'); }, 400);
+  },
+  'boas-vindas': () => app.replaceChildren(
+    h('h1', {}, 'Bem-vindo à Cooperativa Demo'),
+    btn('Entrar', () => go('#/cpf'), 'p'),
+    btn('Abrir conta', () => go('#/abrir-conta'))),
+  'abrir-conta': () => app.replaceChildren(h('h1', {}, 'Abrir conta'), h('p', {}, 'Fluxo fora do escopo.'), btn('Voltar', () => history.back())),
+  cpf: () => {
+    const input = h('input', { 'aria-label': 'CPF', inputmode: 'numeric' });
+    app.replaceChildren(h('h1', {}, 'Acesse sua conta'), input,
+      btn('Continuar', () => { if (input.value.replace(/\D/g, '').length === 11) { save({ cpf: input.value }); go('#/senha'); } else alert('CPF inválido'); }, 'p'));
+  },
+  senha: () => {
+    let typed = '';
+    const dots = h('p', { 'aria-hidden': 'true' }, '');
+    const keys = shuffle(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']).map((k) => btn(k, () => { typed += k; dots.textContent = '•'.repeat(typed.length); }));
+    app.replaceChildren(h('h1', {}, 'Digite sua senha'), dots, h('div', { class: 'keypad' }, keys),
+      btn('Apagar', () => { typed = typed.slice(0, -1); dots.textContent = '•'.repeat(typed.length); }),
+      btn('Entrar', async () => {
+        if (typed !== '1357') { dots.textContent = 'Senha incorreta'; typed = ''; return; }
+        await fetch('/api/sms', { method: 'POST' });
+        go('#/otp');
+      }, 'p'));
+  },
+  otp: () => {
+    const input = h('input', { 'aria-label': 'Código', inputmode: 'numeric' });
+    app.replaceChildren(h('h1', {}, 'Código de verificação'), h('p', {}, 'Enviamos um SMS para (11) 99999-1234.'), input,
+      btn('Validar', async () => {
+        const r = await fetch('/api/sms/validar', { method: 'POST', body: input.value });
+        if (r.ok) { save({ logado: true }); go('#/biometria'); } else alert('Código inválido');
+      }, 'p'));
+  },
+  biometria: () => app.replaceChildren(h('h1', {}, 'Ativar biometria?'), h('p', {}, 'Use sua digital para entrar mais rápido.'),
+    btn('Ativar', () => go('#/home')), btn('Agora não', () => go('#/home'))),
+  home: () => app.replaceChildren(
+    h('h1', {}, 'Olá, Maria Silva'),
+    h('p', {}, 'Saldo disponível ' + money(1000 + Math.random() * 9000)),
+    btn('Pix', () => go('#/pix')), btn('Cartões', () => go('#/cartoes')), btn('Extrato', () => go('#/extrato')),
+    btn('Investimentos', () => go('#/investimentos')), btn('Sair', () => { sessionStorage.clear(); go('#/boas-vindas'); })),
+  pix: () => app.replaceChildren(h('h1', {}, 'Área Pix'),
+    btn('Pagar com chave', () => go('#/pix-chave')), btn('Ler QR Code', () => go('#/pix-qr')), btn('Minhas chaves', () => go('#/pix-chaves')),
+    btn('Voltar', () => go('#/home'))),
+  'pix-qr': () => app.replaceChildren(h('h1', {}, 'Ler QR Code'), h('p', {}, 'Câmera indisponível no navegador.'), btn('Voltar', () => go('#/pix'))),
+  'pix-chaves': () => app.replaceChildren(h('h1', {}, 'Minhas chaves'), h('ul', {}, h('li', {}, 'E-mail: maria@exemplo.com'), h('li', {}, 'Telefone: (11) 99999-1234')), btn('Voltar', () => go('#/pix'))),
+  'pix-chave': () => {
+    const input = h('input', { 'aria-label': 'Chave Pix' });
+    app.replaceChildren(h('h1', {}, 'Pagar com chave'), input,
+      btn('Continuar', () => { if (input.value) { save({ chave: input.value }); go('#/pix-valor'); } }, 'p'), btn('Voltar', () => go('#/pix')));
+  },
+  'pix-valor': () => {
+    const input = h('input', { 'aria-label': 'Valor', inputmode: 'decimal' });
+    app.replaceChildren(h('h1', {}, 'Quanto você quer enviar?'), input,
+      btn('Continuar', () => { const v = Number(input.value.replace(/\./g, '').replace(',', '.')); if (v > 0) { save({ valor: v }); go('#/pix-revisao'); } }, 'p'),
+      btn('Voltar', () => go('#/pix-chave')));
+  },
+  'pix-revisao': () => app.replaceChildren(h('h1', {}, 'Revise o Pix'),
+    h('p', {}, 'Para: ' + (st().chave || '')), h('p', {}, 'Valor: ' + money(st().valor || 0)),
+    btn('Confirmar Pix', async () => { await fetch('/api/pix', { method: 'POST', body: JSON.stringify({ valor: st().valor }) }); go('#/pix-comprovante'); }, 'p'),
+    btn('Cancelar', () => go('#/home'))),
+  'pix-comprovante': () => app.replaceChildren(h('h1', {}, 'Comprovante'), h('p', {}, 'Pix enviado com sucesso'), h('p', {}, 'Valor ' + money(st().valor || 0)),
+    btn('Voltar ao início', () => go('#/home'))),
+  cartoes: () => {
+    const n = 2 + Math.floor(Math.random() * 3);
+    const finais = Array.from({ length: n }, () => String(1000 + Math.floor(Math.random() * 9000)));
+    app.replaceChildren(h('h1', {}, 'Seus cartões'),
+      h('ul', {}, finais.map((f) => h('li', {}, btn('Cartão final ' + f, () => { save({ cartao: f }); go('#/cartao'); })))),
+      btn('Voltar', () => go('#/home')));
+  },
+  cartao: () => app.replaceChildren(h('h1', {}, 'Detalhes do cartão'), h('p', {}, 'Final ' + (st().cartao || '')),
+    btn('Ver fatura', () => go('#/fatura')), btn('Bloquear cartão', () => alert('bloqueado!')), btn('Voltar', () => go('#/cartoes'))),
+  fatura: () => app.replaceChildren(h('h1', {}, 'Fatura atual'),
+    h('ul', {}, Array.from({ length: 30 }, (_, i) => h('li', {}, `${String(i % 28 + 1).padStart(2, '0')}/11 Compra ${i + 1} ${money(10 + i * 3.7)}`))),
+    btn('Voltar', () => go('#/cartao'))),
+  extrato: () => app.replaceChildren(h('h1', {}, 'Extrato'),
+    h('ul', {}, Array.from({ length: 8 }, (_, i) => h('li', {}, `${String(i + 1).padStart(2, '0')}/12 Lançamento ${money(5 + i * 11.3)}`))),
+    btn('Voltar', () => go('#/home'))),
+  investimentos: () => {
+    fetch('/api/investimentos').then((r) => { if (!r.ok) console.error('Falha ao carregar investimentos: ' + r.status); });
+    // defeito de acessibilidade proposital: imagem sem texto alternativo
+    app.replaceChildren(h('h1', {}, 'Investimentos'), h('img', { src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', width: '40', height: '40' }), h('p', {}, 'Algo deu errado. Tente novamente mais tarde.'), btn('Voltar', () => go('#/home')));
+  },
+};
+
+function render() {
+  const route = location.hash.replace(/^#\/?/, '');
+  const open = ['', 'boas-vindas', 'cpf', 'senha', 'otp', 'abrir-conta'];
+  if (!open.includes(route) && !st().logado) { go('#/boas-vindas'); return; }
+  (screens[route] || screens['boas-vindas'])();
+}
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>

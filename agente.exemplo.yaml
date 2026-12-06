@@ -1,0 +1,96 @@
+# agente.yaml — só a infraestrutura fica aqui:
+banco: postgres://agente:${PG_SENHA}@pg-qa.interno:5432/agente   # ou uma pasta local, ex.: .agente/dados
+chaveCriptografia: kv://kv-qa/agente-chave    # cifra os segredos guardados no banco (ou variável AGENTE_CHAVE)
+build: '${BUILD_APP}'
+
+# ---------------------------------------------------------------------------------------------------
+# Tudo abaixo é gerenciado no painel (Configurações) e fica no banco, versionado e auditado.
+# Se existir aqui, entra no banco só na PRIMEIRA subida (semente). Depois disso, vale o que está no painel.
+# Segredos: ${VARIAVEL} (entre aspas simples) lê do ambiente; kv://cofre/segredo lê do Azure Key Vault.
+# ---------------------------------------------------------------------------------------------------
+
+integracoes:
+  browserstack: { user: '${BS_USER}', key: kv://kv-qa/browserstack-key }   # os alvos bs-* usam estas credenciais
+
+alvos:
+  local-android:
+    tipo: appium
+    appium:
+      platform: android
+      appId: br.coop.ailos.hml
+      appActivity: .MainActivity
+      appiumUrl: http://127.0.0.1:4723
+      waitForIdleTimeoutMs: 100
+  bs-android:
+    tipo: appium
+    appium:
+      platform: android
+      appId: br.coop.ailos.hml
+      app: '${BS_APP_ANDROID}'            # bs://... vindo do upload no pipeline
+      browserstack: { device: Samsung Galaxy S23, osVersion: '14.0' }
+  local-ios:
+    tipo: appium
+    appium: { platform: ios, appId: br.coop.ailos.hml, udid: '${IOS_UDID}', appiumUrl: http://127.0.0.1:4723 }
+  bs-ios:
+    tipo: appium
+    appium:
+      platform: ios
+      appId: br.coop.ailos.hml
+      app: '${BS_APP_IOS}'
+      browserstack: { device: iPhone 15, osVersion: '18' }
+  local-web:
+    tipo: playwright
+    playwright: { url: https://internet-hml.ailos.coop.br/, executablePath: /usr/bin/google-chrome }
+  bs-web:
+    tipo: playwright
+    playwright:
+      url: https://internet-hml.ailos.coop.br/
+      browserstack: { caps: { browser: chrome, os: Windows, os_version: '11' } }
+
+ia:
+  anthropic:
+    baseUrl: https://api.anthropic.com       # Microsoft Foundry: https://<recurso>.services.ai.azure.com/anthropic
+    apiKey: kv://kv-qa/anthropic-key
+    authHeader: x-api-key
+  local:                                       # opcional: modelo na GPU (Ollama, vLLM)
+    baseUrl: http://gpu-qa.interno:11434
+    modelo: qwen2.5:7b-instruct
+  teto: { dailyUsd: 3, monthlyUsd: 50 }
+  # rotas: { planejar: [{ provider: anthropic, model: claude-sonnet-5-5 }] }
+
+seguranca:
+  appsPermitidos: ['\.hml$', 'hml', 'homolog']
+  marcasProducao: ['^br\.coop\.ailos$', '^internet\.ailos\.coop\.br$']
+  fluxosLiberados:
+    - { id: pix_minimo, description: Pix de valor mínimo para a conta de teste, maxAmountBrl: 0.05 }
+
+otp:
+  tipo: redis                                  # http | redis | comando
+  url: redis://redis-hml.interno:6379
+  chave: 'otp:{destinatario}'
+
+massa:                                         # dados da conta de teste; também entram no mascaramento
+  cpf: '${MASSA_CPF}'
+  senha: '${MASSA_SENHA}'
+  telefone: '${MASSA_TELEFONE}'
+  chave_pix: '${MASSA_CHAVE_PIX}'
+  valor_minimo: '0,01'
+
+custos:
+  orcamentoMensalUsd: 300
+  cambio: 5.55
+  devices:
+    bs-android: { monthlyPerParallel: 199, parallels: 2, usableMinutesPerParallel: 6336 }
+    bs-ios: { monthlyPerParallel: 199, parallels: 1, usableMinutesPerParallel: 6336 }
+    local-android: { perMinute: 0.002 }
+
+painel:
+  porta: 8787
+  usuarios:
+    - { token: '${TOKEN_LOHN}', nome: Lohn, perfil: admin }
+    - { token: '${TOKEN_QE}', nome: Time de QE, perfil: qa }
+
+azureBoards: { organizacao: ailos, projeto: Qualidade, pat: kv://kv-qa/ado-pat, areaPath: 'Qualidade\Agente IA' }
+teams: { webhook: kv://kv-qa/teams-webhook-qe }
+
+limites: { passosMapeamento: 400, minutosExploracao: 20, passoLentoMs: 4000 }

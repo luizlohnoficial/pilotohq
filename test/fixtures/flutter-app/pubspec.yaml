@@ -1,0 +1,14 @@
+name: cooperativa_demo
+description: App de demonstração usado nos testes do mapeamento pelo código.
+version: 4.12.0+812
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  go_router: ^14.2.0
+  mask_text_input_formatter: ^2.9.0
+flutter:
+  generate: true

@@ -1,0 +1,7 @@
+tela_id;plataforma;elemento_id;seletor_tipo;seletor;tela_nome;elemento_nome;tipo;seletor_reserva;texto_visivel;ancora;acao;destino_tela_id;sinonimos;dado_exemplo;sensivel;bloqueado
+inicio;android;atalho_pix;accessibility_id;home_pix;Início;Atalho Pix;botao;text=Pix;Pix;sim;tocar;pix;enviar dinheiro|transferir;;nao;nao
+inicio;android;txt_saldo;accessibility_id;home_saldo;Início;Saldo;texto;;Saldo disponível;sim;;;;;sim;nao
+pix;android;btn_chave;accessibility_id;pix_chave;Área Pix;Pagar com chave;botao;;Pagar com chave;sim;tocar;pix_chave;;;nao;nao
+pix_chave;android;campo_chave;accessibility_id;pix_chave_input;Pagar com chave;Campo chave;campo;;Chave Pix;sim;digitar;;;{chave_pix};nao;nao
+pix_valor;android;campo_valor;accessibility_id;pix_valor_input;Valor;Campo valor;campo;;Valor;sim;digitar;;;{valor_minimo};nao;nao
+pix_revisao;android;btn_confirmar;accessibility_id;pix_confirmar;Revise o Pix;Confirmar Pix;botao;;Confirmar Pix;sim;;;;;nao;sim

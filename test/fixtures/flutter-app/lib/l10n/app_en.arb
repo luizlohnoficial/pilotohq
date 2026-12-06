@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "entrar": "Sign in",
+  "abrirConta": "Open account",
+  "continuar": "Continue",
+  "voltar": "Back",
+  "informeCpf": "Enter your CPF",
+  "codigoInvalido": "The code has 6 digits",
+  "saudacao": "Hi, {nome}"
+}

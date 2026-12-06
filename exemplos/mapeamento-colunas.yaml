@@ -1,0 +1,16 @@
+# Traduz o CSV exportado por outra ferramenta para as colunas do agente.
+colunas:
+  Tela: tela_id
+  Sistema: plataforma
+  Elemento: elemento_id
+  Estratégia: seletor_tipo
+  Localizador: seletor
+  Texto: texto_visivel
+valores:
+  plataforma:
+    Android: android
+    iOS: ios
+    Web: web
+  seletor_tipo:
+    accessibility id: accessibility_id
+    resource-id: id

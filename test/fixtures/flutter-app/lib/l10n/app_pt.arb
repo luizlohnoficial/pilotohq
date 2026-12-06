@@ -1,0 +1,11 @@
+{
+  "@@locale": "pt",
+  "entrar": "Entrar",
+  "abrirConta": "Abrir conta",
+  "continuar": "Continuar",
+  "voltar": "Voltar",
+  "informeCpf": "Informe o CPF",
+  "codigoInvalido": "O código tem 6 dígitos",
+  "saudacao": "Olá, {nome}",
+  "@saudacao": { "placeholders": { "nome": {} } }
+}

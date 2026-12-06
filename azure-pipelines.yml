@@ -1,0 +1,42 @@
+# Pipeline do agente (AGT-1101): build, testes, imagem e disparo noturno.
+trigger: { branches: { include: [main] } }
+schedules:
+  - cron: '0 5 * * 1-5'          # 02:00 em Brasília
+    displayName: Mapeamento incremental e regressão noturna
+    branches: { include: [main] }
+    always: true
+
+pool: { vmImage: ubuntu-latest }
+variables:
+  - group: agente-testes-ia      # ligado ao Key Vault kv-qa (AGT-1102)
+
+stages:
+  - stage: build
+    jobs:
+      - job: testes
+        steps:
+          - task: NodeTool@0
+            inputs: { versionSpec: '22.x' }
+          - script: npm ci
+          - script: npm run lint
+          - script: npm test
+          - script: npx playwright install --with-deps chromium && CHROME_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())") npm run e2e -- test/e2e/agente.test.ts
+            displayName: Ponta a ponta no app demo
+          - script: CHROME_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())") npm run e2e -- test/e2e/codigo.test.ts
+            displayName: Mapeamento pelo código Flutter (E17)
+          - script: npm run build
+  - stage: noturno
+    condition: eq(variables['Build.Reason'], 'Schedule')
+    dependsOn: build
+    jobs:
+      - job: agente
+        timeoutInMinutes: 120
+        steps:
+          - script: npm ci && npm run build
+          - script: |
+              curl -s -u "$BS_USER:$BS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "url=$APK_URL" | node -e "process.stdin.on('data',d=>console.log('##vso[task.setvariable variable=BS_APP_ANDROID]'+JSON.parse(d).app_url))"
+            displayName: Upload do APK de homologação
+            env: { BS_KEY: $(browserstack-key) }
+          - script: node dist/cli.js mapear --alvo bs-android --incremental --build $(BUILD_APP)
+          - script: node dist/cli.js explorar --alvo bs-android --minutos 20
+          - script: node dist/cli.js custos --dias 1
