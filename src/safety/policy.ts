@@ -35,7 +35,8 @@ export const DEFAULT_SAFETY: SafetyConfig = {
   confirmScreenText: /revis[ae]|confirme|confira os dados|resumo da (transação|operação)/i,
   avoidLabels: /^(sair|sair do app|logout|desconectar|esqueci (a|minha) senha|ajuda|chat|ligar|compartilhar|baixar|abrir conta)\b/i,
   productionMarkers: [/^ailos\.coop\.br$/i, /^app\.ailos\.coop\.br$/i, /^br\.coop\.ailos(\.app)?$/i],
-  allowedApps: [/homolog|hml|staging|qa|localhost|127\.0\.0\.1|demo/i],
+  // Por segmento do host/pacote ("app-hml.x", "br.coop.ailos.hml"), não por pedaço: "qa" não aceita "aquarela.com".
+  allowedApps: [/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i, /(^|[.\-_])(homolog\w*|hml\d*|stag(e|ing)\d*|qa\d*|demo\d*)([.\-_:]|$)/i],
   allowedFlows: [],
 };
 
@@ -50,11 +51,19 @@ export type Verdict = { allow: true } | { allow: false; reason: string; stop: bo
 export class SafetyPolicy {
   constructor(public cfg: SafetyConfig = DEFAULT_SAFETY) {}
 
-  /** Aborta se o app/host não for de homologação (AGT-107). */
-  assertEnvironment(app: string | undefined) {
-    if (!app) return;
+  /**
+   * Aborta se o app/host não for de homologação (AGT-107). Na dúvida, aborta: sem saber o app, não começa.
+   * `inicial: false` é a conferência de cada leitura no meio da execução: aí só a marca de produção aborta,
+   * porque diálogos do sistema (permissões) e páginas de terceiros aparecem com outro pacote ou host.
+   */
+  assertEnvironment(app: string | undefined, opts: { inicial?: boolean } = {}) {
+    const inicial = opts.inicial ?? true;
+    if (!app) {
+      if (inicial) throw new AgentError('AMBIENTE', 'Não deu para ler o pacote ou o host do app; sem isso o agente não confirma que está em homologação.');
+      return;
+    }
     if (this.cfg.productionMarkers.some((r) => r.test(app))) throw new AgentError('PRODUCAO', `Ambiente de produção detectado (${app}). O agente só roda em homologação.`);
-    if (!this.cfg.allowedApps.some((r) => r.test(app))) throw new AgentError('AMBIENTE', `App/host fora da lista de homologação: ${app}`);
+    if (inicial && !this.cfg.allowedApps.some((r) => r.test(app))) throw new AgentError('AMBIENTE', `App/host fora da lista de homologação: ${app}`);
   }
 
   flow(id?: string): AllowedFlow | undefined {

@@ -131,4 +131,19 @@ describe('política de segurança', () => {
     expect(() => policy.assertEnvironment('br.coop.ailos.hml')).not.toThrow();
     expect(() => policy.assertEnvironment('sistema.qualquer.com')).toThrow(/homologação/);
   });
+  it('sem saber o app, não começa', () => {
+    expect(() => policy.assertEnvironment(undefined)).toThrow(/homologação/);
+    expect(() => policy.assertEnvironment('')).toThrow(/homologação/);
+  });
+  it('confere a lista por segmento do host ou pacote, não por pedaço do nome', () => {
+    for (const ok of ['localhost', '127.0.0.1:4300', 'localhost:8080', 'br.coop.ailos.hml', 'app-hml.ailos.coop.br', 'homologacao.ailos.coop.br', 'qa.sistema.com', 'staging.x.com', 'demo.ailos'])
+      expect(() => policy.assertEnvironment(ok), ok).not.toThrow();
+    for (const nao of ['aquarela.com.br', 'html.exemplo.com', 'demonstrativo.com', 'sistema.qualquer.com'])
+      expect(() => policy.assertEnvironment(nao), nao).toThrow(/homologação/);
+  });
+  it('no meio da execução, só produção aborta: diálogo do sistema não derruba o teste', () => {
+    expect(() => policy.assertEnvironment('com.android.permissioncontroller', { inicial: false })).not.toThrow();
+    expect(() => policy.assertEnvironment(undefined, { inicial: false })).not.toThrow();
+    expect(() => policy.assertEnvironment('app.ailos.coop.br', { inicial: false })).toThrow(/produção/);
+  });
 });

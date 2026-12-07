@@ -59,7 +59,9 @@ export class Session {
     let previous: string | null = null;
     for (;;) {
       const raw = await this.d.driver.snapshot();
-      if (!this.envChecked) { this.d.safety.assertEnvironment(raw.app); this.envChecked = true; }
+      // Toda leitura confere o ambiente: um redirecionamento para produção no meio da execução também aborta.
+      this.d.safety.assertEnvironment(raw.app, { inicial: !this.envChecked });
+      this.envChecked = true;
       const snap = normalize(raw, { dynamicPatterns: this.dynamicPatterns() });
       // Leitura estável: duas leituras seguidas iguais (a tela pode estar no meio de uma transição)
       if (settle > 0 && snap.signature !== previous && Date.now() < end) {

@@ -127,6 +127,7 @@ export class AppiumDriver implements Driver {
   readonly platform: 'android' | 'ios';
   readonly target: string;
   private b?: WdioBrowser;
+  private bundleId?: string;
   private startedAt = 0;
   private events: DriverEvent[] = [];
 
@@ -173,6 +174,7 @@ export class AppiumDriver implements Driver {
   async stop() {
     await this.b?.deleteSession().catch(() => {});
     this.b = undefined;
+    this.bundleId = undefined;
   }
 
   async snapshot(): Promise<RawSnapshot> {
@@ -183,8 +185,12 @@ export class AppiumDriver implements Driver {
       return { platform: 'android', app: pkg, root, takenAt: Date.now() };
     }
     const root = parseIos(xml);
-    const app = root.children[0]?.pkg ?? this.o.appId;
-    return { platform: 'ios', app, root, takenAt: Date.now() };
+    // O page source do iOS traz só o nome do app, não o bundle id: pergunta ao XCUITest uma vez por sessão.
+    // Sem resposta, fica sem app e a política de segurança aborta (não supõe o appId configurado).
+    this.bundleId ??= await this.d.execute('mobile: activeAppInfo')
+      .then((r) => (r as { bundleId?: string } | undefined)?.bundleId || undefined)
+      .catch(() => undefined);
+    return { platform: 'ios', app: this.bundleId, root, takenAt: Date.now() };
   }
 
   private async find(s: Selector) {
