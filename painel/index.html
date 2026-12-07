@@ -551,7 +551,7 @@ function renderOverview(){
     kpiMeter('IA no mês', usd(monthIA), `de ${usd(CFG.teto)} de teto`, monthIA/CFG.teto)
   );
   renderLive();
-  const st = SCREEN_STATUS.android, cnt = {};
+  const st = SCREEN_STATUS[$('#map-plat').value] || {}, cnt = {};
   Object.values(st).forEach(x => cnt[x] = (cnt[x] || 0) + 1);
   $('#maphealth').replaceChildren(
     h('p', {style:'margin:0 0 10px', text:`${SCREENS.length} telas no mapa Android, ${Object.values(ELEMS).flat().length} elementos de exemplo.`}),
