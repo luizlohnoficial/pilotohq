@@ -1,4 +1,4 @@
--- Banco do agente de testes com IA (PostgreSQL 14+).
+-- Banco do PilotHQ (PostgreSQL 14+).
 -- O agente cria agente_docs sozinho; as views abaixo servem ao Grafana (AGT-1008) e a consultas de FinOps.
 
 CREATE TABLE IF NOT EXISTS agente_docs (

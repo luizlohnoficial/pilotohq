@@ -11,12 +11,12 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 export function bugPayload(f: Finding & { tela?: string }, cfg: NonNullable<AgentConfig['azureBoards']>) {
   const steps = f.steps.map((a, i) => `<li>${i + 1}. ${esc(a.kind)} ${esc(safeLog(a.label ?? a.selector?.value ?? ''))}</li>`).join('');
-  const repro = `<p><b>Encontrado pelo agente de testes com IA</b> (${esc(f.kind)}, ${f.occurrences} ocorrência(s)).</p>
+  const repro = `<p><b>Encontrado pelo PilotHQ</b> (${esc(f.kind)}, ${f.occurrences} ocorrência(s)).</p>
 <p>${esc(safeLog(f.detail))}</p>${(f as { causaProvavel?: string }).causaProvavel ? `<p><b>${esc(safeLog((f as { causaProvavel?: string }).causaProvavel!))}</b></p>` : ''}<ol>${steps}</ol>${f.tela ? `<pre>${esc(safeLog(f.tela))}</pre>` : ''}`;
   const ops: { op: 'add'; path: string; value: string }[] = [
-    { op: 'add', path: '/fields/System.Title', value: `[Agente IA] ${f.kind.replace(/_/g, ' ')}: ${safeLog(f.detail).slice(0, 120)}` },
+    { op: 'add', path: '/fields/System.Title', value: `[PilotHQ] ${f.kind.replace(/_/g, ' ')}: ${safeLog(f.detail).slice(0, 120)}` },
     { op: 'add', path: '/fields/Microsoft.VSTS.TCM.ReproSteps', value: repro },
-    { op: 'add', path: '/fields/System.Tags', value: `agente-ia; ${f.kind}` },
+    { op: 'add', path: '/fields/System.Tags', value: `pilothq; agente-ia; ${f.kind}` },
   ];
   if (cfg.areaPath) ops.push({ op: 'add', path: '/fields/System.AreaPath', value: cfg.areaPath });
   return ops;
@@ -64,7 +64,7 @@ export async function checkBudgetAlerts(db: Db, ledger: Ledger, cfg: AgentConfig
     if (await db.get('budget_alerts', id)) continue;
     await db.put('budget_alerts', id, { id, at: now, spent, budget });
     const brl = cfg.custos.cambio ? ` (R$ ${(spent * cfg.custos.cambio).toFixed(2)})` : '';
-    await notifyTeams(cfg.teams?.webhook, `Agente de testes: ${pct}% do orçamento de ${month}`, `Gasto no mês: US$ ${spent.toFixed(2)}${brl} de US$ ${budget.toFixed(2)}.`);
+    await notifyTeams(cfg.teams?.webhook, `PilotHQ: ${pct}% do orçamento de ${month}`, `Gasto no mês: US$ ${spent.toFixed(2)}${brl} de US$ ${budget.toFixed(2)}.`);
     sent.push(pct);
   }
   return sent;

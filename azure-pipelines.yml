@@ -1,4 +1,4 @@
-# Pipeline do agente (AGT-1101): build, testes, imagem e disparo noturno.
+# Pipeline do PilotHQ (AGT-1101): build, testes, imagem e disparo noturno.
 trigger: { branches: { include: [main] } }
 schedules:
   - cron: '0 5 * * 1-5'          # 02:00 em Brasília

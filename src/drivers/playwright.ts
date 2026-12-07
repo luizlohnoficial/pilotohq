@@ -48,9 +48,9 @@ export class PlaywrightDriver implements Driver {
       // Capacidades conforme a doc do BrowserStack Automate para Playwright
       const caps = {
         browser: 'chrome', os: 'Windows', os_version: '11',
-        project: bs.project ?? 'Agente de testes com IA',
-        build: bs.build ?? `agente-web-${new Date().toISOString().slice(0, 10)}`,
-        name: 'agente',
+        project: bs.project ?? 'PilotHQ',
+        build: bs.build ?? `pilothq-web-${new Date().toISOString().slice(0, 10)}`,
+        name: 'pilothq',
         'browserstack.username': bs.user,
         'browserstack.accessKey': bs.key,
         // versão do cliente: o BrowserStack usa para casar requisição e resposta entre versões

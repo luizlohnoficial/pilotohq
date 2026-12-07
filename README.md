@@ -1,6 +1,10 @@
-# Agente de testes com IA — app Ailos e sistemas web
+# PilotHQ
 
-Agente que aprende as telas do app (Flutter, Android e iOS) e de sistemas web, testa a partir de objetivos em português e caça falhas. Gasta o mínimo de IA paga. O mapa de telas é o centro de tudo, e cada decisão sobe uma escada de custo:
+Seus testes no piloto automático.
+
+O PilotHQ é o centro de comando do piloto automático de testes do seu app. O agente aprende as telas do app (Flutter, Android e iOS) e dos sistemas web, testa a partir de objetivos em português e caça falhas. Você diz o destino. O PilotHQ voa.
+
+O mapa de telas é o centro de tudo. Cada decisão sobe uma escada de custo e para no primeiro degrau que resolver:
 
 1. mapa e cache
 2. regra
@@ -8,9 +12,11 @@ Agente que aprende as telas do app (Flutter, Android e iOS) e de sistemas web, t
 4. Haiku
 5. Sonnet
 
-Em caminho conhecido, um teste não chama IA nenhuma.
+Em caminho conhecido, um teste não chama IA nenhuma. Os dados são mascarados antes de qualquer IA.
 
 Roda em BrowserStack App Automate e Automate, em celular conectado por USB ou no Chrome local. Só em homologação.
+
+O comando é `pilothq`. O nome antigo, `agente`, continua funcionando.
 
 ## Começar
 
@@ -40,7 +46,7 @@ npm ci && npm run build
 node dist/cli.js painel                  # http://localhost:8787 → Configurações
 ```
 
-Na primeira subida, o que estiver no `agente.yaml` (veja `agente.exemplo.yaml`) vai para o banco como ponto de partida. A partir daí, vale o painel. Para levar outro YAML ao banco, use `agente config importar arquivo.yaml`. Para ver a configuração atual, use `agente config mostrar`.
+Na primeira subida, o que estiver no `agente.yaml` (veja `agente.exemplo.yaml`) vai para o banco como ponto de partida. A partir daí, vale o painel. Para levar outro YAML ao banco, use `pilothq config importar arquivo.yaml`. Para ver a configuração atual, use `pilothq config mostrar`.
 
 Pelo terminal (os pedidos também podem ser feitos no painel):
 
@@ -117,9 +123,9 @@ $env:BS_USER="..."; $env:BS_KEY="..."; .\exemplos\teste-real-browserstack\rodar.
 O PilotHQ lê o repositório Flutter (Android e iOS) e cruza com o que viu no device: telas e rotas, navegação com o botão de cada ida, regras dos campos, telas só de uma plataforma e flavors. Telas do código que o agente ainda não alcançou ganham caminho sugerido e prioridade no crawler; validadores viram testes sugeridos; no PR do app, ele comenta as telas afetadas. A leitura é estática, sem IA, e o código não sai da rede.
 
 ```bash
-agente codigo analisar --caminho ../app-ailos          # concilia com o mapa e ensina o agente
-agente codigo diff --base origin/main --head HEAD      # telas afetadas por um PR
-agente codigo lint --minimo 80                         # Keys/Semantics que faltam para o time do app
+pilothq codigo analisar --caminho ../app-ailos          # concilia com o mapa e ensina o agente
+pilothq codigo diff --base origin/main --head HEAD      # telas afetadas por um PR
+pilothq codigo lint --minimo 80                         # Keys/Semantics que faltam para o time do app
 ```
 
 Detalhes no `docs/runbook.md`, seção "Código do app Flutter".

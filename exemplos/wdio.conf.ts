@@ -16,7 +16,7 @@ export const config: WebdriverIO.Config = {
     'appium:noReset': true,
     'appium:waitForIdleTimeout': 100,
     ...(bs ? { 'appium:app': process.env.BS_APP, 'bstack:options': {
-      deviceName: 'Samsung Galaxy S23', osVersion: '14.0', projectName: 'Agente de testes com IA', buildName: process.env.BUILD_APP,
+      deviceName: 'Samsung Galaxy S23', osVersion: '14.0', projectName: 'PilotHQ', buildName: process.env.BUILD_APP,
       appiumVersion: '2.19.0',                                        // versão exata (doc: "2.x" não existe)
       maskCommands: 'setValues, getValues, setCookies, getCookies',   // LGPD: digitação e leitura mascaradas
       appiumLogs: false,                                              // o log do Appium não é mascarável

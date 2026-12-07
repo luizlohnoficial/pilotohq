@@ -354,7 +354,7 @@ export function createApi(ctx: AgentContext, opts: { panelHtmlPath?: string } = 
     return { ...up, alvo };
   });
   add('POST', '/api/integracoes/teams/testar', 'admin', async () => {
-    const ok = await notifyTeams(ctx.config.teams?.webhook, 'Agente de testes: teste de integração', 'Se você está lendo isto, o painel consegue avisar o time.');
+    const ok = await notifyTeams(ctx.config.teams?.webhook, 'PilotHQ: teste de integração', 'Se você está lendo isto, o painel consegue avisar o time.');
     if (!ok) throw new HttpError(502, 'O Teams não aceitou a mensagem. Confira o webhook.');
     return { ok };
   });

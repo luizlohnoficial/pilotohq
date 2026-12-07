@@ -79,9 +79,9 @@ export function buildCapabilities(o: AppiumOptions): Record<string, unknown> {
     caps['bstack:options'] = {
       userName: o.browserstack.user,
       accessKey: o.browserstack.key,
-      projectName: o.browserstack.project ?? 'Agente de testes com IA',
-      buildName: o.browserstack.build ?? `agente-${new Date().toISOString().slice(0, 10)}`,
-      sessionName: o.browserstack.sessionName ?? 'agente',
+      projectName: o.browserstack.project ?? 'PilotHQ',
+      buildName: o.browserstack.build ?? `pilothq-${new Date().toISOString().slice(0, 10)}`,
+      sessionName: o.browserstack.sessionName ?? 'pilothq',
       deviceName: o.browserstack.device ?? o.deviceName,
       osVersion: o.browserstack.osVersion ?? o.platformVersion,
       appiumVersion: o.browserstack.appiumVersion || BS_APPIUM_VERSION_PADRAO,

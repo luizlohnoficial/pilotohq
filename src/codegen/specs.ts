@@ -67,7 +67,7 @@ function actions(run: RunResult): Action[] {
 
 export function playwrightSpec(i: SpecInput): string {
   const lines = [
-    `// Gerado pelo agente de testes com IA a partir da execução ${i.run.runId}.`,
+    `// Gerado pelo PilotHQ a partir da execução ${i.run.runId}.`,
     `// Roda sem IA. Dados da massa vêm de variáveis de ambiente: ${envVars(i.run).join(', ') || 'nenhuma'}.`,
     `import { test, expect } from '@playwright/test';`,
     ``,
@@ -92,7 +92,7 @@ export function playwrightSpec(i: SpecInput): string {
 export function webdriverioSpec(i: SpecInput & { platform: 'android' | 'ios' }): string {
   const sel = (s: Selector) => q(wdioSelector(i.platform, s));
   const lines = [
-    `// Gerado pelo agente de testes com IA a partir da execução ${i.run.runId}.`,
+    `// Gerado pelo PilotHQ a partir da execução ${i.run.runId}.`,
     `// Roda sem IA no WebdriverIO + Appium (local ou BrowserStack). Variáveis: ${envVars(i.run).join(', ') || 'nenhuma'}.`,
     `import { $, driver, expect } from '@wdio/globals';`,
     ``,

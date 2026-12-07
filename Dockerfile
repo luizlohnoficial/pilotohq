@@ -1,4 +1,4 @@
-# Imagem do agente (painel + fila + CLI). Para web local/BrowserStack; devices locais ficam fora do contêiner.
+# Imagem do PilotHQ (painel + fila + CLI). Para web local/BrowserStack; devices locais ficam fora do contêiner.
 FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
 WORKDIR /app
 COPY package.json package-lock.json ./

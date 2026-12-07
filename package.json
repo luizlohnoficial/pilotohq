@@ -1,14 +1,15 @@
 {
-  "name": "agente-testes-ia",
+  "name": "pilothq",
   "version": "0.1.0",
-  "description": "Agente de testes com IA para o app Ailos (Flutter) e sistemas web",
+  "description": "PilotHQ: o centro de comando do piloto automático de testes do seu app (Flutter, Android, iOS e web)",
   "scripts": {
     "build": "tsc -p .",
     "test": "vitest run",
     "e2e": "vitest run --config vitest.e2e.config.ts",
     "lint": "tsc -p . --noEmit",
-    "agente": "tsx src/cli.ts",
-    "demo": "tsx demo/server.ts"
+    "demo": "tsx demo/server.ts",
+    "pilothq": "tsx src/cli.ts",
+    "agente": "tsx src/cli.ts"
   },
   "author": "",
   "license": "ISC",
@@ -34,6 +35,7 @@
   },
   "type": "module",
   "bin": {
+    "pilothq": "dist/cli.js",
     "agente": "dist/cli.js"
   }
 }

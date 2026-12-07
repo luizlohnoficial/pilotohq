@@ -21,9 +21,9 @@ import { slug } from './map/store.js';
 import { runCodeDiff, runCodeMapping } from './code/index.js';
 import { prTarget, commentOnPullRequest } from './integrations/azure.js';
 
-const HELP = `agente — agente de testes com IA (Ailos)
+const HELP = `PilotHQ — seus testes no piloto automático
 
-Uso: agente <comando> [opções]
+Uso: pilothq <comando> [opções]   (o comando agente continua valendo)
 
   mapear     --alvo <alvo> [--incremental] [--passos N] [--minutos N]
   testar     "<objetivo em português>" --alvo <alvo> [--fluxo <id>] [--spec <pasta>] [--modo economico|ia_total]
