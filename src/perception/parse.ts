@@ -138,6 +138,9 @@ const WEB_EDITABLE = new Set(['textbox', 'searchbox', 'spinbutton', 'combobox'])
  *   - list:
  *     - listitem: Cartão final 1234
  */
+/** Papéis cujo texto inline é o conteúdo: mensagens de erro ("alert: Senha incorreta") e de status contam. */
+const INLINE_LABEL = new Set(['text', 'paragraph', 'listitem', 'cell', 'alert', 'status', 'note']);
+
 export function parseAriaSnapshot(yaml: string): RawNode {
   const root: RawNode = { role: 'root', children: [] };
   const stack: { indent: number; node: RawNode }[] = [{ indent: -1, node: root }];
@@ -153,7 +156,8 @@ export function parseAriaSnapshot(yaml: string): RawNode {
     const attrs = m[5] ?? '';
     const inline = (m[8] ?? '').replace(/^"(.*)"$/, '$1');
     while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
-    const label = (name || (role === 'text' || role === 'paragraph' || role === 'listitem' || role === 'cell' ? inline : '')).trim();
+    // Texto inline vira rótulo só em papéis de conteúdo; num campo ("textbox: 123...") é o valor digitado, que não entra.
+    const label = (name || (INLINE_LABEL.has(role) ? inline : '')).trim();
     const node: RawNode = {
       role: role === 'paragraph' ? 'text' : role,
       label: label || undefined,

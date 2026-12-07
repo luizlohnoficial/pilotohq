@@ -49,11 +49,12 @@ const screens = {
   senha: () => {
     let typed = '';
     const dots = h('p', { 'aria-hidden': 'true' }, '');
+    const erro = h('p', { role: 'alert' }, '');
     const keys = shuffle(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']).map((k) => btn(k, () => { typed += k; dots.textContent = '•'.repeat(typed.length); }));
-    app.replaceChildren(h('h1', {}, 'Digite sua senha'), dots, h('div', { class: 'keypad' }, keys),
+    app.replaceChildren(h('h1', {}, 'Digite sua senha'), dots, erro, h('div', { class: 'keypad' }, keys),
       btn('Apagar', () => { typed = typed.slice(0, -1); dots.textContent = '•'.repeat(typed.length); }),
       btn('Entrar', async () => {
-        if (typed !== '1357') { dots.textContent = 'Senha incorreta'; typed = ''; return; }
+        if (typed !== '1357') { dots.textContent = ''; erro.textContent = 'Senha incorreta'; typed = ''; return; }
         await fetch('/api/sms', { method: 'POST' });
         go('#/otp');
       }, 'p'));

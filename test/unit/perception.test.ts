@@ -157,4 +157,8 @@ describe('hash perceptual', () => {
     expect(hamming(dhash(a), dhash(b))).toBe(0);
     expect(hamming(dhash(a), dhash(c))).toBeGreaterThan(40);
   });
+  it('lê o texto de alertas e status, mas não o valor digitado num campo', () => {
+    const s = normalize(web('- heading "Digite sua senha" [level=1]\n- alert: Senha incorreta\n- status: Carregando\n- textbox "CPF": 123.456.789-09'));
+    expect(s.elements.map((e) => [e.role, e.label])).toEqual(expect.arrayContaining([['alert', 'Senha incorreta'], ['status', 'Carregando'], ['textbox', 'CPF']]));
+  });
 });

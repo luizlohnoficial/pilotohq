@@ -203,7 +203,8 @@ export async function importRows(store: MapStore, db: Db, rows: CsvRow[], report
       const idx = screen.elements.findIndex((e) => e.id === el.id);
       if (idx >= 0) {
         const cur = screen.elements[idx];
-        const merged: ScreenElement = { ...cur, ...el, source: cur.source, keypad: cur.keypad, csvStatus: cur.csvStatus, editable: cur.editable || el.editable, clickable: cur.clickable || el.clickable };
+        // Sem nome nem texto no CSV, o nome é o id só por falta de outro: mantém o que já estava no mapa.
+        const merged: ScreenElement = { ...cur, ...el, name: r.elemento_nome || r.texto_visivel ? el.name : cur.name, source: cur.source, keypad: cur.keypad, csvStatus: cur.csvStatus, editable: cur.editable || el.editable, clickable: cur.clickable || el.clickable };
         if (fingerprint(merged) !== fingerprint(cur)) res.elementosAtualizados++;
         screen.elements[idx] = merged;
       } else { screen.elements.push(el); res.elementosCriados++; }
