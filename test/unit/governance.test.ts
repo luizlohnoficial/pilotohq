@@ -126,6 +126,12 @@ describe('política de segurança', () => {
     const rev = snap('- heading "Confira os dados"\n- text: Valor R$ 10,00\n- button "Pagar"');
     expect(policy.check(tap('Pagar'), rev, undefined, { mode: 'mapear' }).allow).toBe(false);
   });
+  it('na tela de senha, mapear e explorar não apagam nem tocam dígitos', () => {
+    const senha = snap('- heading "Digite sua senha"\n- button "1"\n- button "2"\n- button "Apagar"\n- button "Entrar"');
+    for (const l of ['Apagar', '1']) expect(policy.check(tap(l), senha, undefined, { mode: 'explorar' }).allow, l).toBe(false);
+    expect(policy.check(tap('Entrar'), senha, undefined, { mode: 'explorar' }).allow).toBe(true);
+    expect(policy.check(tap('1'), snap('- heading "Quanto você quer pagar?"\n- button "1"'), undefined, { mode: 'explorar' }).allow).toBe(true);
+  });
   it('aborta em produção', () => {
     expect(() => policy.assertEnvironment('br.coop.ailos')).toThrow(/produção/);
     expect(() => policy.assertEnvironment('br.coop.ailos.hml')).not.toThrow();

@@ -173,3 +173,15 @@ describe('conhecimento e custos', () => {
     expect(s30.perTest).toBeGreaterThan(0);
   });
 });
+
+describe('login', () => {
+  it('com a senha da massa errada, tenta uma vez só e para, sem bloquear o usuário de teste', async () => {
+    const errado = await demoContext({ config: { massa: { cpf: '123.456.789-09', senha: '2468', telefone: '11999991234', chave_pix: 'teste@ailos.coop', valor_minimo: '0,01' } } });
+    try {
+      const r = await crawl(await errado.ctx.session('local-web'), { maxSteps: 80 });
+      expect(r.status).toBe('erro');
+      expect(r.message).toMatch(/senha da massa de teste foi recusada/);
+      expect(r.steps.filter((x) => x.action?.kind === 'keypad')).toHaveLength(1);
+    } finally { await errado.close(); }
+  }, 120_000);
+});

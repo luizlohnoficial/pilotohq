@@ -22,6 +22,8 @@ export interface SafetyConfig {
   confirmScreenText: RegExp;
   /** Ações evitadas pelo crawler e pela exploração (não são perigosas, mas atrapalham). */
   avoidLabels: RegExp;
+  /** Mensagens de senha recusada: com uma delas na tela, o agente não digita a senha de novo. */
+  loginFailedText: RegExp;
   /** Marcas de produção: se aparecerem, o agente aborta. */
   productionMarkers: RegExp[];
   /** Apps/hosts aceitos (homologação). */
@@ -34,6 +36,7 @@ export const DEFAULT_SAFETY: SafetyConfig = {
   weakBlockedLabels: /^(pagar|transferir|enviar|investir|resgatar|aplicar|contratar|concluir|continuar)$/i,
   confirmScreenText: /revis[ae]|confirme|confira os dados|resumo da (transação|operação)/i,
   avoidLabels: /^(sair|sair do app|logout|desconectar|esqueci (a|minha) senha|ajuda|chat|ligar|compartilhar|baixar|abrir conta)\b/i,
+  loginFailedText: /senha (incorreta|inv[aá]lida|errada|n[aã]o confere)|(usu[aá]rio|cpf|login) ou senha (incorret|inv[aá]lid)|tentativas? restantes?|(acesso|senha|usu[aá]rio) bloquead/i,
   productionMarkers: [/^ailos\.coop\.br$/i, /^app\.ailos\.coop\.br$/i, /^br\.coop\.ailos(\.app)?$/i],
   // Por segmento do host/pacote ("app-hml.x", "br.coop.ailos.hml"), não por pedaço: "qa" não aceita "aquarela.com".
   allowedApps: [/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i, /(^|[.\-_])(homolog\w*|hml\d*|stag(e|ing)\d*|qa\d*|demo\d*)([.\-_:]|$)/i],
@@ -90,10 +93,24 @@ export class SafetyPolicy {
       }
       return { allow: false, reason: `ação que conclui transação: "${label}"${isConfirmScreen ? ' (tela de confirmação)' : ''}`, stop: ctx.mode === 'objetivo' };
     }
+    // Na tela de senha, o agente só entra com a senha da massa: apagar dígitos ou tocar no teclado ao acaso
+    // envia uma senha errada e gasta tentativas do usuário de teste.
+    if ((ctx.mode === 'mapear' || ctx.mode === 'explorar') && this.isPasswordScreen(snap) && /^(apagar|limpar|corrigir|backspace|⌫|\d)$/i.test(label)) {
+      return { allow: false, reason: `na tela de senha o agente não edita a senha: "${label}"`, stop: false };
+    }
     if ((ctx.mode === 'mapear' || ctx.mode === 'explorar') && this.cfg.avoidLabels.test(label)) {
       return { allow: false, reason: `ação evitada na exploração: "${label}"`, stop: false };
     }
     return { allow: true };
+  }
+
+  /** A tela mostra que a última senha foi recusada? */
+  loginRecusado(snap: Snapshot): boolean {
+    return this.cfg.loginFailedText.test(snap.title) || snap.elements.some((e) => this.cfg.loginFailedText.test(e.label));
+  }
+
+  private isPasswordScreen(snap: Snapshot): boolean {
+    return /senha|password/i.test(snap.title) || snap.elements.some((e) => e.heading && /senha|password/i.test(e.label));
   }
 
   private isConfirmText(snap: Snapshot): boolean {

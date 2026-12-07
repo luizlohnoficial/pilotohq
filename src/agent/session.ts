@@ -40,6 +40,10 @@ export class Session {
   readonly recognizer: Recognizer;
   readonly events: EventEmitter;
   private envChecked = false;
+  /** Senha recusada nesta execução: não digita de novo (no máximo uma tentativa com falha, para não bloquear o usuário de teste). */
+  private senhaRecusada = false;
+  private senhaDigitada = false;
+  private execucaoDaSenha?: string;
   private otpRequestedAt = Date.now();
   /** Instante do último toque: códigos OTP só valem se chegaram depois dele (G4). */
   get lastTapAt() { return this.otpRequestedAt; }
@@ -63,6 +67,9 @@ export class Session {
       this.d.safety.assertEnvironment(raw.app, { inicial: !this.envChecked });
       this.envChecked = true;
       const snap = normalize(raw, { dynamicPatterns: this.dynamicPatterns() });
+      if (run && run.id !== this.execucaoDaSenha) this.novaExecucao(run.id);
+      // Depois de digitar a senha, a primeira recusa encerra a execução: tentar de novo pode bloquear o usuário de teste.
+      if (run && this.senhaDigitada && this.d.safety.loginRecusado(snap)) { this.senhaRecusada = true; this.pararPorSenhaRecusada(run); }
       // Leitura estável: duas leituras seguidas iguais (a tela pode estar no meio de uma transição)
       if (settle > 0 && snap.signature !== previous && Date.now() < end) {
         previous = snap.signature;
@@ -170,6 +177,7 @@ export class Session {
         const pass = values.senha ?? values.password;
         const hasSenhaContext = /senha|password/i.test(snap.title + snap.elements.map((e) => e.label).join(' '));
         if (pass && hasSenhaContext) {
+          this.conferirSenhaAntesDeDigitar(snap, run);
           const t0 = Date.now();
           await this.d.driver.typeOnKeypad(pass);
           run.step({ screenId: screen.id, screenName: screen.name, action: { kind: 'keypad', text: '${SENHA}', label: 'teclado numérico' }, layer: 'hash', decidedBy: 'regra', ms: Date.now() - t0, costUsd: 0 });
@@ -179,6 +187,7 @@ export class Session {
       if (!ui.editable) continue;
       const v = await this.valueFor(ui.label, el, values);
       if (!v) continue;
+      if (v.env === 'SENHA' || v.env === 'PASSWORD' || (/senha|password/i.test(ui.label) && !/nova senha|confirm/i.test(ui.label))) this.conferirSenhaAntesDeDigitar(snap, run);
       const t0 = Date.now();
       await this.d.driver.type(ui.selector, v.value);
       // valores do objetivo (não sensíveis) vão como padrão no spec; os da massa ficam só na variável
@@ -186,6 +195,22 @@ export class Session {
       const text = v.env ? (fromInputs ? `\${${v.env}=${v.value}}` : `\${${v.env}}`) : v.value;
       run.step({ screenId: screen.id, screenName: screen.name, action: { kind: 'type', selector: ui.selector, elementKey: ui.key, text, label: ui.label }, layer: 'hash', decidedBy: 'regra', ms: Date.now() - t0, costUsd: 0 });
     }
+  }
+
+  /** O limite de uma tentativa com falha vale por execução. */
+  private novaExecucao(id: string) { this.execucaoDaSenha = id; this.senhaDigitada = false; this.senhaRecusada = false; }
+
+  /** Para a execução em vez de digitar a senha de novo depois de uma recusa. */
+  private conferirSenhaAntesDeDigitar(snap: Snapshot, run: RunRecorder) {
+    if (run.id !== this.execucaoDaSenha) this.novaExecucao(run.id);
+    if (this.d.safety.loginRecusado(snap)) this.senhaRecusada = true;
+    if (this.senhaRecusada) this.pararPorSenhaRecusada(run);
+    this.senhaDigitada = true;
+  }
+
+  private pararPorSenhaRecusada(run?: RunRecorder): never {
+    run?.note('senha recusada: o agente não tenta de novo');
+    throw new AgentError('LOGIN', 'A senha da massa de teste foi recusada. O agente parou para não bloquear o usuário de teste: confira a senha em Configurações › Massa.');
   }
 
   private async valueFor(label: string, el: ScreenElement | undefined, values: Record<string, string>): Promise<{ value: string; env?: string } | undefined> {
