@@ -20,6 +20,7 @@ import type { Platform, RunResult } from './core/types.js';
 import { slug } from './map/store.js';
 import { runCodeDiff, runCodeMapping } from './code/index.js';
 import { prTarget, commentOnPullRequest } from './integrations/azure.js';
+import { runMcp } from './integrations/mcp.js';
 
 const HELP = `PilotHQ — seus testes no piloto automático
 
@@ -39,6 +40,9 @@ Uso: pilothq <comando> [opções]   (o comando agente continua valendo)
   mapa diff    <buildA> <buildB>
   custos     [--dias 30] [--jornada nome] [--csv]
   painel     [--porta 8787]
+  mcp        [--url http://localhost:8787]
+                                  servidor MCP (stdio) para pedir testes de outros assistentes;
+                                  usa o token do painel em PILOTHQ_TOKEN e o mesmo controle de acesso
   ambiente   --alvo <alvo>        confere se o alvo é homologação
   caos       "<objetivo>" --alvo <alvo> --falhas "/api/x=erro500,/api/y=timeout,/api/z=lento3000"
   codigo analisar [--caminho <pasta>] [--plataforma android|ios]
@@ -65,12 +69,14 @@ async function main() {
       incremental: { type: 'boolean' }, passos: { type: 'string' }, minutos: { type: 'string' }, fluxo: { type: 'string' },
       spec: { type: 'string' }, modo: { type: 'string' }, falhas: { type: 'string' }, perfil: { type: 'string' }, mapeamento: { type: 'string' }, usuario: { type: 'string' }, plataforma: { type: 'string' },
       saida: { type: 'string' }, dias: { type: 'string' }, jornada: { type: 'string' }, csv: { type: 'boolean' }, porta: { type: 'string' },
-      caminho: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, 'pasta-app': { type: 'string' }, pr: { type: 'string' }, repositorio: { type: 'string' }, minimo: { type: 'string' },
+      caminho: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, 'pasta-app': { type: 'string' }, pr: { type: 'string' }, repositorio: { type: 'string' }, minimo: { type: 'string' }, url: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   });
   const [cmd, sub, ...rest] = pos;
   if (!cmd || o.help) { console.log(HELP); return; }
+  // O servidor MCP não abre o banco: fala com a API do painel, com o token do usuário.
+  if (cmd === 'mcp') { await runMcp(o.url ?? process.env.PILOTHQ_URL ?? 'http://localhost:8787', process.env.PILOTHQ_TOKEN ?? process.env.AGENTE_TOKEN); return; }
   const config = loadConfig(o.config);
   if (o.build) config.build = o.build;
   if (o['sem-ia']) config.ia.desligada = true;

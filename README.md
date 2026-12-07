@@ -130,6 +130,16 @@ pilothq codigo lint --minimo 80                         # Keys/Semantics que fal
 
 Detalhes no `docs/runbook.md`, seção "Código do app Flutter".
 
+## Pedir testes de outros assistentes (MCP)
+
+O PilotHQ tem um servidor MCP. Com ele, um assistente como o Claude Code pede testes em português, mapeamentos e explorações, e acompanha o resultado. O servidor fala com a API do painel usando o token do usuário: vale o mesmo controle de acesso (leitor só consulta; qa e admin pedem e cancelam), a mesma auditoria e as mesmas travas de segurança. O texto que volta ao assistente passa pelo mascarador.
+
+```bash
+claude mcp add --transport stdio --env PILOTHQ_TOKEN=<seu token do painel> pilothq -- node dist/cli.js mcp --url http://localhost:8787
+```
+
+Ferramentas: `listar_alvos`, `pedir_teste`, `pedir_exploracao`, `pedir_mapeamento`, `ver_pedido`, `cancelar_pedido`, `listar_execucoes` e `listar_falhas`.
+
 ## Como o agente decide
 
 | Passo do laço | Como é feito | Arquivo |
