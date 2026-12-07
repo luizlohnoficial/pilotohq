@@ -4,4 +4,5 @@ dist/
 test-results/
 scratch/
 agente.yaml
+!exemplos/**/agente.yaml
 *.log

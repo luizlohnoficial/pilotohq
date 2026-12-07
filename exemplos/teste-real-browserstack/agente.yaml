@@ -1,0 +1,39 @@
+# Teste real no BrowserStack com o app de exemplo do próprio BrowserStack (Wikipedia, Android).
+# Credenciais vêm das variáveis BS_USER e BS_KEY; o bs:// do app vem de BS_APP (o script preenche).
+banco: .agente/teste-real
+chaveCriptografia: '${AGENTE_CHAVE}'
+build: wikipedia-exemplo
+
+integracoes:
+  browserstack: { user: '${BS_USER}', key: '${BS_KEY}' }
+
+alvos:
+  bs-android:
+    tipo: appium
+    appium:
+      platform: android
+      appId: org.wikipedia.alpha
+      app: '${BS_APP}'
+      browserstack: { device: Google Pixel 8, osVersion: '14.0', sessionName: teste-real-agente, appiumVersion: 2.19.0 }
+
+ia:
+  desligada: true          # sem chave de IA: roda só com mapa e regras (modo econômico)
+  teto: { dailyUsd: 1, monthlyUsd: 5 }
+
+seguranca:
+  fluxosLiberados: []
+  appsPermitidos: ['org\.wikipedia']          # só para este app de exemplo
+  marcasProducao: ['^br\.coop\.ailos$']
+
+massa:
+  search: BrowserStack     # o agente digita isto no campo "Search Wikipedia"
+
+jornadas:
+  - { nome: Pesquisa, telas: 'search|pesquis|result' }
+  - { nome: Artigo, telas: 'article|artigo|page' }
+  - { nome: Navegação, telas: 'explore|saved|history|settings|more|menu' }
+
+custos:
+  devices: { bs-android: { monthlyPerParallel: 199, parallels: 1, usableMinutesPerParallel: 6336 } }
+
+limites: { passosMapeamento: 30, minutosExploracao: 5, passoLentoMs: 6000 }
