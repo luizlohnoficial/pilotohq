@@ -190,5 +190,5 @@ Os testes ponta a ponta usam o app de demonstração e cobrem:
 
 - **Rodar contra o app Ailos real.** Os drivers Appium e BrowserStack estão prontos e têm testes unitários de seletores e capacidades, mas não foram executados num device daqui. Os primeiros passos são as histórias AGT-102, AGT-103, AGT-106 e AGT-701.
 - **Ajustar os limiares de reconhecimento com telas reais** (`DEFAULT_RECOGNIZER`).
-- **Usar SSO com Entra ID no App Service.** O código já lê os papéis `Agente.QA` e `Agente.Admin` com `AGENTE_CONFIA_EASYAUTH=1`.
+- **Usar SSO com Entra ID no App Service.** O código já lê os papéis `Agente.QA` e `Agente.Admin` com `AGENTE_CONFIA_EASYAUTH=1`. Ligue essa variável só com o painel atrás do Easy Auth do App Service: o PilotHQ confia no cabeçalho `x-ms-client-principal` sem conferir assinatura, porque quem o garante é a plataforma. Com o painel exposto direto, qualquer um forja esse cabeçalho e entra como admin.
 - **Conferir os preços dos modelos na tabela da Anthropic ou do Foundry antes de usar** (`DEFAULT_PRICES`).

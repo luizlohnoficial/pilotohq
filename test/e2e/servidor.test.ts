@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import { chromium } from 'playwright-core';
 import { Redis } from 'ioredis';
 import { CHROME, demoContext } from './helpers.js';
@@ -129,6 +129,42 @@ describe('API e perfis', () => {
     expect(cfg.teto.monthlyUsd).toBe(80);
     expect(cfg.acoesBloqueadas).toMatch(/confirmar.*resgatar tudo/);
   });
+});
+
+describe('modo local e pedidos de outros sites', () => {
+  /** Pedido cru, para controlar Host e Origin (o fetch não deixa trocar o Host). */
+  const cru = (url: string, method: string, headers: Record<string, string>, body?: string) => new Promise<number>((ok, erro) => {
+    const r = request(url, { method, headers }, (res) => { res.resume(); ok(res.statusCode!); });
+    r.on('error', erro); r.end(body);
+  });
+
+  it('com usuários cadastrados, recusa pedido vindo de outro site mesmo com token', async () => {
+    const auth = { authorization: `Bearer ${TOKENS.admin}` };
+    expect(await cru(`${base}/api/saude`, 'GET', auth)).toBe(200);
+    expect(await cru(`${base}/api/requests`, 'POST', { ...auth, 'content-type': 'text/plain', origin: 'https://site-malicioso.example' }, '{"tipo":"mapear","alvo":"local-web"}')).toBe(403);
+    expect(await cru(`${base}/api/requests`, 'POST', { ...auth, 'content-type': 'text/plain', 'sec-fetch-site': 'cross-site' }, '{"tipo":"mapear","alvo":"local-web"}')).toBe(403);
+    expect(await cru(`${base}/api/saude`, 'GET', { ...auth, origin: base })).toBe(200); // o próprio painel
+  });
+
+  it('token na URL só vale no stream de eventos', async () => {
+    expect((await fetch(`${base}/api/saude?token=${TOKENS.admin}`)).status).toBe(401);
+  });
+
+  it('sem usuários, só entra quem abre por localhost, sem proxy e sem outro site', async () => {
+    const local = await demoContext({ config: { painel: { porta: 0, usuarios: [] } } });
+    const srv = await createApi(local.ctx).listen(0, '127.0.0.1');
+    const porta = (srv.address() as { port: number }).port;
+    const url = `http://127.0.0.1:${porta}/api/saude`;
+    try {
+      expect(await cru(url, 'GET', {})).toBe(200);
+      expect(await cru(url, 'GET', { host: `localhost:${porta}` })).toBe(200);
+      expect(await cru(url, 'GET', { host: `rebind.site-malicioso.example:${porta}` })).toBe(401); // DNS rebinding
+      expect(await cru(url, 'GET', { 'x-forwarded-for': '10.0.0.7' })).toBe(401);            // atrás de proxy
+      const pedido = '{"tipo":"mapear","alvo":"local-web"}';
+      expect(await cru(url.replace('saude', 'requests'), 'POST', { 'content-type': 'text/plain', origin: 'https://site-malicioso.example' }, pedido)).toBe(403);
+      expect((await local.ctx.db.list('requests')).length).toBe(0);
+    } finally { srv.close(); await local.close(); }
+  }, 60_000);
 });
 
 describe('configurações gerenciadas pelo painel', () => {

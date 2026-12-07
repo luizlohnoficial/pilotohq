@@ -38,6 +38,25 @@ type Handler = (c: Ctx) => Promise<unknown> | unknown;
 const RANK: Record<Role, number> = { leitor: 0, qa: 1, admin: 2 };
 
 const isLoopback = (a?: string) => !!a && (a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1');
+const HOST_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+/**
+ * Pedido feito por uma página de outro site (CSRF) ou por outro subdomínio. O painel não usa CORS:
+ * nenhum pedido legítimo vem de outra origem. Clientes fora do navegador (MCP, CLI, pipeline) não mandam Origin.
+ */
+function origemCruzada(req: IncomingMessage): boolean {
+  const site = req.headers['sec-fetch-site'];
+  if (site === 'cross-site' || site === 'same-site') return true;
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try { return new URL(origin).host !== req.headers.host; } catch { return true; } // "null": iframe isolado, file://
+}
+
+/** Modo local: só quem abre o painel na própria máquina, por localhost, sem proxy no meio. */
+function acessoLocal(req: IncomingMessage): boolean {
+  return isLoopback(req.socket.remoteAddress) && HOST_LOCAL.test(req.headers.host ?? '')
+    && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers.forwarded;
+}
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -72,7 +91,8 @@ export function createApi(ctx: AgentContext, opts: { panelHtmlPath?: string } = 
   };
 
   function authenticate(req: IncomingMessage, url: URL): { nome: string; perfil: Role } | null {
-    const header = req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? url.searchParams.get('token') ?? '';
+    // Token na URL só no stream de eventos (o EventSource não manda cabeçalho); na URL ele vaza em logs de proxy.
+    const header = req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? (url.pathname === '/api/events' ? url.searchParams.get('token') : null) ?? '';
     const users = ctx.config.painel.usuarios;
     if (header) {
       const u = users.find((x) => x.token && tokenMatches(x.token, header));
@@ -88,8 +108,9 @@ export function createApi(ctx: AgentContext, opts: { panelHtmlPath?: string } = 
       } catch { return null; }
     }
     // Sem usuários cadastrados: só quem está na própria máquina entra (primeira configuração).
-    // Exposto na rede sem usuários, o painel recusa todo mundo.
-    if (ctx.config.painel.usuarios.length === 0 && isLoopback(req.socket.remoteAddress)) return { nome: 'local', perfil: 'admin' };
+    // Exposto na rede ou atrás de proxy sem usuários, o painel recusa todo mundo. O Host precisa ser localhost
+    // também contra DNS rebinding (um domínio externo que passa a apontar para 127.0.0.1).
+    if (ctx.config.painel.usuarios.length === 0 && acessoLocal(req)) return { nome: 'local', perfil: 'admin' };
     return null;
   }
 
@@ -473,6 +494,7 @@ export function createApi(ctx: AgentContext, opts: { panelHtmlPath?: string } = 
         return;
       }
       if (url.pathname === '/favicon.ico') { res.statusCode = 204; res.end(); return; }
+      if (origemCruzada(req)) throw new HttpError(403, 'Pedido de outra origem recusado: use o painel pelo próprio endereço dele.');
       const user = authenticate(req, url);
       if (url.pathname === '/api/events') {
         if (!user) throw new HttpError(401, 'Não autenticado');

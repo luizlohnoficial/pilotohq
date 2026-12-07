@@ -14,7 +14,7 @@
    - em Usuários, cadastre quem acessa (o token aparece uma vez só).
 5. Confira `GET /api/saude`: banco ok, chave de criptografia definida, BrowserStack configurado.
 
-Sem usuários cadastrados, o painel só aceita acesso da própria máquina (127.0.0.1). Pela rede, recusa todo mundo.
+Sem usuários cadastrados, o painel só aceita acesso da própria máquina, aberto por `localhost` ou `127.0.0.1`. Pela rede, atrás de proxy ou por outro nome de host, recusa todo mundo. Em qualquer modo, pedidos vindos de páginas de outros sites são recusados, e o token na URL só vale para o stream de eventos.
 
 ## Rotina
 
