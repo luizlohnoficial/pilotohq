@@ -114,6 +114,7 @@ textarea{width:100%; min-height:84px; resize:vertical}
 .empty{color:var(--ink-2); font-size:14px; padding:10px 0}
 /* mapa */
 .map-wrap{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; align-items:start}
+@media (max-width:1700px){ .map-wrap{grid-template-columns:minmax(0,1fr)} }
 #flow{width:100%; height:auto; display:block}
 #flow .seg{stroke-width:8; stroke-linecap:round}
 #flow .stn{cursor:pointer; outline:none}
@@ -583,7 +584,10 @@ function drawFlow(){
   const svg = $('#flow'); svg.replaceChildren();
   const plat = $('#map-plat').value, st = SCREEN_STATUS[plat];
   const by = Object.fromEntries(SCREENS.map(x => [x.id, x]));
-  LINES.forEach(L => { for (let i = 0; i < L.ids.length - 1; i++){ const a = by[L.ids[i]], b = by[L.ids[i+1]]; svg.append(s('line', {class:'seg', x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:L.c, 'stroke-opacity': st[b.id] === 'nao' ? .25 : 1})); } });
+  const trechos = L => L.segs || L.ids.slice(1).map((id, i) => [L.ids[i], id]);
+  // trecho em L de metrô: anda na horizontal até perto da tela de destino e dobra com canto arredondado
+  const trilho = (a, b) => { if (a.y === b.y) return `M${a.x} ${a.y} H${b.x}`; const xm = b.x - 60, r = Math.min(18, Math.abs(b.y - a.y) / 2), sy = Math.sign(b.y - a.y); return `M${a.x} ${a.y} H${xm - r} Q${xm} ${a.y} ${xm} ${a.y + sy*r} V${b.y - sy*r} Q${xm} ${b.y} ${xm + r} ${b.y} H${b.x}`; };
+  LINES.forEach(L => trechos(L).forEach(([ia, ib]) => { const a = by[ia], b = by[ib]; if (!a || !b) return; svg.append(s('path', {class:'seg', d:trilho(a, b), fill:'none', stroke:L.c, 'stroke-opacity': st[b.id] === 'nao' ? .25 : 1})); }));
   svg.append(s('line', {x1:481, y1:106, x2:481, y2:134, stroke:'var(--ink)', 'stroke-width':4, 'stroke-linecap':'round'}));
   SCREENS.forEach(x => {
     const key = st[x.id], col = ST[key].c;

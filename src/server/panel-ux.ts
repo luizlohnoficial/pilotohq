@@ -354,7 +354,9 @@ function uxMapaInicial(){
   const alt = Math.min(Math.max(uxBase[3], 300), 560);
   svg.style.width = '100%'; svg.style.maxWidth = '100%'; svg.style.height = alt + 'px'; caixa.style.overflowX = 'hidden';
   const esc = alt / uxBase[3], larg = cw / esc;
-  uxVbSet(larg >= uxBase[2] ? uxBase.slice() : [uxBase[0], uxBase[1], larg, uxBase[3]]);
+  const cabe = cw / uxBase[2] >= 0.6;
+  uxVbSet(larg >= uxBase[2] || cabe ? uxBase.slice() : [uxBase[0], uxBase[1], larg, uxBase[3]]);
+  if (cabe) svg.style.height = Math.max(240, Math.min(alt, uxBase[3] * cw / uxBase[2])) + 'px';
 }
 function uxMapa(){
   const svg = $('#flow'); if (!svg || svg.__ux) return;

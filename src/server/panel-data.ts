@@ -37,7 +37,7 @@ function layout(screens: Screen[], transitions: Transition[]) {
   for (const s of screens) { const d = depth.get(s.id)!; if (!cols.has(d)) cols.set(d, []); cols.get(d)!.push(s); }
   // Colunas por profundidade a partir do início, 170 px entre colunas e 76 px entre linhas:
   // o painel rola na horizontal quando o app tem muitas telas, em vez de encavalar nomes.
-  const COL = 170, ROW = 76;
+  const COL = 150, ROW = 76;
   const tallest = Math.max(1, ...[...cols.values()].map((l) => l.length));
   const out: { id: string; n: string; x: number; y: number; lx: number; ly: number; a: string; big?: boolean; visto?: number; jornada?: string }[] = [];
   for (const [d, list] of [...cols.entries()].sort((a, b) => a[0] - b[0])) {
@@ -46,7 +46,7 @@ function layout(screens: Screen[], transitions: Transition[]) {
     list.forEach((s, i) => {
       const x = 90 + d * COL;
       const y = Math.round(60 + offset + i * ROW);
-      const n = s.name.length > 20 ? `${s.name.slice(0, 19)}…` : s.name;
+      const n = s.name.length > 18 ? `${s.name.slice(0, 17)}…` : s.name;
       out.push({ id: s.id, n, x, y, lx: x, ly: y + 27, a: 'middle', big: s.tags.includes('inicio'), visto: s.updatedAt, jornada: s.journey });
     });
   }
@@ -95,10 +95,23 @@ export async function panelData(ctx: AgentContext, queue: AgentRequest[]) {
     const { nodes, depth, width, height } = layout(list, transitions);
     const journeys = [...new Set(list.map((s) => s.journey).filter(Boolean))] as string[];
     const start = list.find((s) => s.tags.includes('inicio'));
-    const lines = journeys.map((j, i) => ({
-      c: LINE_COLORS[i % LINE_COLORS.length], n: j,
-      ids: [...(start && start.journey !== j ? [start.id] : []), ...list.filter((s) => s.journey === j).sort((a, b) => depth.get(a.id)! - depth.get(b.id)!).map((s) => s.id)],
-    })).filter((l) => l.ids.length > 1);
+    const jornadaDe = new Map(list.map((s) => [s.id, s.journey]));
+    // De onde se chega a cada tela: uma transição vinda da coluna anterior, de preferência da mesma jornada.
+    // A linha da jornada parte dessa tela (a baldeação) e segue os caminhos reais, sem zigue-zague.
+    const origem = (s: Screen) => {
+      const d = depth.get(s.id)!;
+      const vindas = transitions.filter((t) => t.to === s.id && t.from !== s.id && depth.get(t.from) === d - 1);
+      return (vindas.find((t) => jornadaDe.get(t.from) === s.journey) ?? vindas[0])?.from;
+    };
+    const lines = journeys.map((j, i) => {
+      const segs: [string, string][] = [];
+      for (const s of list.filter((x) => x.journey === j).sort((a, b) => depth.get(a.id)! - depth.get(b.id)!)) {
+        const de = origem(s);
+        if (de) segs.push([de, s.id]);
+      }
+      const ids = [...new Set(segs.flat())];
+      return { c: LINE_COLORS[i % LINE_COLORS.length], n: j, ids, segs };
+    }).filter((l) => l.segs.length > 0);
     map[p] = { screens: nodes, lines, width, height, status: Object.fromEntries(list.map((s) => [s.id, screenStatus(s)])) };
   }
   const elems = Object.fromEntries(screens.map((s) => [s.id, s.elements.slice(0, 40).map((e) => [e.id, e.name, e.selector.type, e.selector.value, `${s.tags.includes('so_codigo') ? 'código' : e.source === 'csv' ? 'CSV' : 'observado'}${e.blocked ? ' · bloqueado' : ''}${e.csvStatus ? ` · ${e.csvStatus.replace('_', ' ')}` : ''}`])]));

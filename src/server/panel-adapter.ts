@@ -52,7 +52,12 @@ async function carregar(){
   NOW = new Date(d.now);
   MAPS = d.map;
   SCREEN_STATUS = Object.fromEntries(Object.entries(d.map).map(([p, m]) => [p, m.status]));
-  aplicarMapa($('#map-plat').value);
+  const selPlat = $('#map-plat');
+  if (!selPlat.dataset.tocado && !(MAPS[selPlat.value] && MAPS[selPlat.value].screens.length)){
+    const comMapa = ['android', 'ios', 'web'].find(p => MAPS[p] && MAPS[p].screens.length);
+    if (comMapa) selPlat.value = comMapa;
+  }
+  aplicarMapa(selPlat.value);
   ELEMS = d.elems;
   RUNS = d.runs.map(r => ({...r, inicio:new Date(r.inicio)}));
   QUEUE = RUNS.filter(r => r.status === 'Na fila' || r.status === 'Rodando' || r.status === 'Em espera');
@@ -80,7 +85,7 @@ async function recarregar(){
   try { await carregar(); } catch (e) { toast('Sem conexão com o agente: ' + e.message); return; }
   refresh(); if (current() === 'mapa') drawFlow(); if (current() === 'custos'){ drawCost(); renderMonths(); }
 }
-$('#map-plat').addEventListener('change', () => aplicarMapa($('#map-plat').value), true);
+$('#map-plat').addEventListener('change', () => { $('#map-plat').dataset.tocado = '1'; aplicarMapa($('#map-plat').value); }, true);
 function conectarEventos(){
   let t = null;
   try {
