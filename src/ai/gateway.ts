@@ -105,8 +105,13 @@ export function tierOf(model: string): string {
   return 'local';
 }
 
-export function priceOf(model: string, r: CompletionResponse, prices = DEFAULT_PRICES): number {
-  const p = prices[model];
+/** O preço mais alto da tabela: o teto de gasto nunca conta como grátis um modelo de nuvem sem preço cadastrado. */
+function precoConservador(prices: Record<string, ModelPrice>): ModelPrice {
+  return Object.values({ ...DEFAULT_PRICES, ...prices }).reduce((a, b) => (b.output > a.output ? b : a));
+}
+
+export function priceOf(model: string, r: CompletionResponse, prices = DEFAULT_PRICES, opts: { nuvem?: boolean } = {}): number {
+  const p = prices[model] ?? (opts.nuvem ? precoConservador(prices) : undefined);
   if (!p) return 0; // modelo local
   const fresh = Math.max(0, r.inputTokens);
   return (fresh * p.input + r.outputTokens * p.output + r.cachedInputTokens * p.cacheRead + (r.cacheWriteTokens ?? 0) * (p.cacheWrite ?? p.input)) / 1e6;
@@ -127,9 +132,13 @@ export class AiGateway {
     private providers: Record<string, Provider>,
     private routes: Record<AiTask, RouteStep[]> = DEFAULT_ROUTES,
     private budget: Budget = { dailyUsd: 5, monthlyUsd: 100 },
-    private prices: Record<string, ModelPrice> = DEFAULT_PRICES,
+    prices: Record<string, ModelPrice> = {},
     private cacheTtlMs = 30 * 86_400_000,
-  ) {}
+  ) { this.prices = { ...DEFAULT_PRICES, ...prices }; }
+
+  /** Preços da configuração somam aos padrão: cadastrar um modelo não zera o preço dos outros. */
+  private prices: Record<string, ModelPrice>;
+  private semPreco = new Set<string>();
 
   setBudget(b: Budget) { this.budget = b; this.openUntil = 0; }
   setRoutes(r: Record<AiTask, RouteStep[]>) { this.routes = r; }
@@ -180,7 +189,12 @@ export class AiGateway {
         lastErr = e;
         continue;
       }
-      const costUsd = priceOf(step.model, res, this.prices);
+      const nuvem = step.provider !== 'local';
+      if (nuvem && !this.prices[step.model] && !this.semPreco.has(step.model)) {
+        this.semPreco.add(step.model);
+        console.warn(`Modelo ${step.model} sem preço em ia.precos: o teto de gasto conta com o preço mais alto da tabela até você cadastrar o dele.`);
+      }
+      const costUsd = priceOf(step.model, res, this.prices, { nuvem });
       const tier = tierOf(step.model);
       await this.ledger.record({
         kind: 'ia', usd: costUsd, runId: o.runId, journey: o.journey, platform: o.platform, task: o.task,

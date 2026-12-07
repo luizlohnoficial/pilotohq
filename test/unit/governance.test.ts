@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findPii, mask } from '../../src/ai/mask.js';
-import { AiGateway, BudgetExceeded, FunctionProvider, priceOf } from '../../src/ai/gateway.js';
+import { AiGateway, BudgetExceeded, FunctionProvider, priceOf, DEFAULT_PRICES, DEFAULT_ROUTES } from '../../src/ai/gateway.js';
 import { Ledger, ratePerMinute } from '../../src/costs/ledger.js';
 import { MemoryDb } from '../../src/core/db.js';
 import { SafetyPolicy } from '../../src/safety/policy.js';
@@ -57,6 +57,18 @@ describe('gateway de IA', () => {
     expect(haiku.calls[0].prompt).toBe('CPF [CPF] saldo R$ [VALOR]');
   });
 
+  it('modelo sem preço e preço parcial na configuração não zeram o gasto', async () => {
+    const db = new MemoryDb(); const ledger = new Ledger(db);
+    const p = new FunctionProvider('anthropic', () => '{"ok":true}');
+    const rotas = { ...DEFAULT_ROUTES, planejar: [{ provider: 'anthropic', model: 'modelo-novo' }], asserir: [{ provider: 'anthropic', model: 'claude-haiku-5-5' }] };
+    const gw = new AiGateway(db, ledger, { anthropic: p }, rotas, { dailyUsd: 1, monthlyUsd: 10 }, { 'outro-modelo': { input: 1, output: 1, cacheRead: 1 } });
+    await gw.ask({ task: 'planejar', system: 's', prompt: 'um pedido' });
+    const novo = await ledger.spent('ia', 0);
+    expect(novo).toBeGreaterThan(0);
+    await gw.ask({ task: 'asserir', system: 's', prompt: 'outro pedido' });
+    expect(await ledger.spent('ia', 0)).toBeGreaterThan(novo); // o Haiku segue com o preço padrão
+  });
+
   it('abre o circuito quando o teto é atingido', async () => {
     const { gw, ledger } = make(() => '{}', { dailyUsd: 0.001, monthlyUsd: 1 });
     await ledger.record({ kind: 'ia', usd: 0.002 });
@@ -68,6 +80,8 @@ describe('gateway de IA', () => {
     expect(priceOf('claude-haiku-5-5', { text: '', inputTokens: 2000, outputTokens: 150, cachedInputTokens: 0 })).toBeCloseTo(0.000275, 9);
     expect(priceOf('claude-sonnet-5-5', { text: '', inputTokens: 0, outputTokens: 0, cachedInputTokens: 1_000_000 })).toBeCloseTo(0.1, 9);
     expect(priceOf('local', { text: '', inputTokens: 1e6, outputTokens: 1e6, cachedInputTokens: 0 })).toBe(0);
+    // modelo de nuvem sem preço cadastrado não sai de graça: conta pelo mais caro da tabela
+    expect(priceOf('modelo-novo', { text: '', inputTokens: 0, outputTokens: 1e6, cachedInputTokens: 0 }, DEFAULT_PRICES, { nuvem: true })).toBe(20);
   });
 });
 
