@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Action, Finding, RunResult, Snapshot } from '../core/types.js';
+import { pastaArquivos } from '../core/config.js';
 import type { ScreenshotMask } from '../drivers/driver.js';
 import { probableCause } from './rca.js';
 import { mask as maskText } from '../ai/mask.js';
@@ -73,7 +74,7 @@ export async function explore(s: Session, opts: ExploreOptions = {}): Promise<Ru
   const a11yChecked = new Set<string>();
   let aiSpent = 0;
   let lastNew = 0;
-  const evidenceDir = opts.evidenceDir ?? join(s.d.config.banco, 'evidencias');
+  const evidenceDir = opts.evidenceDir ?? join(pastaArquivos(s.d.config), 'evidencias');
   const expectedApp = s.d.driver.platform === 'web' ? undefined : (s.d.config.alvos[s.d.driver.target]?.appium?.appId);
 
   try {

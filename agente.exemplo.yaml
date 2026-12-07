@@ -2,6 +2,7 @@
 banco: postgres://agente:${PG_SENHA}@pg-qa.interno:5432/agente   # ou uma pasta local, ex.: .agente/dados
 chaveCriptografia: kv://kv-qa/agente-chave    # cifra os segredos guardados no banco (ou variável AGENTE_CHAVE)
 build: '${BUILD_APP}'
+arquivos: /dados/pilothq                     # evidências e specs gerados (padrão com PostgreSQL: .agente/arquivos)
 
 # ---------------------------------------------------------------------------------------------------
 # Tudo abaixo é gerenciado no painel (Configurações) e fica no banco, versionado e auditado.

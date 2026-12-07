@@ -6,6 +6,7 @@ import { crawl } from '../agent/crawler.js';
 import { runObjective } from '../agent/objective.js';
 import { explore } from '../agent/explorer.js';
 import type { RunResult } from '../core/types.js';
+import { pastaArquivos } from '../core/config.js';
 import { playwrightSpec, webdriverioSpec } from '../codegen/specs.js';
 import { checkBudgetAlerts } from '../integrations/azure.js';
 import { slug } from '../map/store.js';
@@ -59,7 +60,7 @@ const R = 'requests';
 
 export class RequestQueue {
   private busy = new Set<string>();
-  constructor(private ctx: AgentContext, private specsDir = join(ctx.config.banco, 'specs')) {}
+  constructor(private ctx: AgentContext, private specsDir = join(pastaArquivos(ctx.config), 'specs')) {}
 
   async submit(r: Omit<AgentRequest, 'id' | 'status' | 'criadoEm' | 'prioridade'> & { prioridade?: number }): Promise<AgentRequest> {
     if (!this.ctx.config.alvos[r.alvo] && r.tipo !== 'exportar' && r.tipo !== 'codigo') throw new Error(`Alvo "${r.alvo}" não configurado`);

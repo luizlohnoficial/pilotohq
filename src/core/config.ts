@@ -43,6 +43,8 @@ export interface UserToken {
 
 export interface AgentConfig {
   banco: string;
+  /** Pasta das evidências (capturas) e dos specs gerados. Padrão: a pasta do banco local, ou .agente/arquivos com PostgreSQL. */
+  arquivos?: string;
   /** Chave que cifra os segredos guardados no banco. Prefira kv://cofre/segredo ou a variável AGENTE_CHAVE. */
   chaveCriptografia?: string;
   build?: string;
@@ -147,6 +149,16 @@ function deepMerge<T>(base: T, over: Partial<T>): T {
     out[k] = b && typeof b === 'object' && !Array.isArray(b) && v && typeof v === 'object' && !Array.isArray(v) ? deepMerge(b, v as Partial<typeof b>) : v;
   }
   return out as T;
+}
+
+/**
+ * Pasta dos arquivos do agente (evidências e specs). Com banco em pasta local, fica junto dele, como sempre foi.
+ * Com PostgreSQL, nunca deriva da URL: ela traz usuário e senha, que virariam nome de pasta no disco.
+ */
+export function pastaArquivos(cfg: Pick<AgentConfig, 'banco' | 'arquivos'>): string {
+  if (cfg.arquivos) return cfg.arquivos;
+  if (!cfg.banco || cfg.banco === 'memory' || /^[a-z][a-z0-9+.-]*:\/\//i.test(cfg.banco)) return '.agente/arquivos';
+  return cfg.banco;
 }
 
 export function loadConfig(path?: string, overrides: Partial<AgentConfig> = {}): AgentConfig {
